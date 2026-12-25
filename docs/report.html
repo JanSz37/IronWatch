@@ -25,7 +25,10 @@ th:nth-child(2) { width: 39% }
 td:last-child, tr:last-child td { color: #aaa }
 .better { color: #aaff55 }
 footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #000; border-top: 1px solid #333 }
-button { display: block; width: 100%; max-width: 528px; min-height: 48px; margin: 0 auto; border: 0; border-radius: 24px; background: #ff5500; color: #000; font: inherit; font-weight: 600 }
+footer div { display: flex; gap: 10px; max-width: 528px; margin: 0 auto }
+button { flex: 1; min-height: 48px; border: 0; border-radius: 24px; background: #333; color: #fff; font: inherit; font-weight: 600 }
+button.main { background: #ff5500; color: #000 }
+#picture img { display: block; width: 100%; margin-top: 12px; border: 1px solid #333 }
 :focus-visible { outline: 3px solid #aaff55; outline-offset: 2px }
 [hidden] { display: none !important }
 @media print {
@@ -34,13 +37,14 @@ button { display: block; width: 100%; max-width: 528px; min-height: 48px; margin
   p, dt, th, td:last-child, tr:last-child td { color: #555 }
   .better { color: #2a6a00 }
   section { break-inside: avoid; border-color: #ccc }
-  footer { display: none }
+  footer, #picture { display: none }
 }
 </style>
 
+<div id="picture" hidden><p>Touch and hold the picture to save it to your photos.</p><img id="image" alt="The report as one picture"></div>
 <main id="app" hidden></main>
 <p id="help" hidden>Open this page from the watch: finish a workout in IronWatch, then press START on its summary.</p>
-<footer id="footer" hidden><button id="save">Save as PDF or print</button></footer>
+<footer id="footer" hidden><div><button class="main" id="saveImage">Save image</button><button id="savePdf">Save PDF</button></div></footer>
 
 <script>
 'use strict';
@@ -81,14 +85,14 @@ const volume = sets => Math.floor((sets.reduce((sum, set) => sum + set.quarters 
 const best = sets => sets.reduce((a, b) => b.quarters > a.quarters || (b.quarters === a.quarters && b.total > a.total) ? b : a);
 const signed = value => (value < 0 ? '−' : '+') + whole(Math.abs(value));
 
-// The best set against the best set of the last time.
+// The best set against the best set of the last time: text, and true when it is better.
 function verdict(now, last) {
   // One-handed and normal sets cannot be compared, so the watch sends only sets of one kind for the last time.
   now = now.filter(set => (set.left === null) === (last[0].left === null));
   const a = best(now), b = best(last), weight = (a.quarters - b.quarters) / 4, more = a.total - b.total;
-  if (weight) return make('p', 'Best set: ' + signed(weight) + ' kg', weight > 0 ? 'better' : '');
-  if (more) return make('p', 'Best set: ' + signed(more) + (Math.abs(more) === 1 ? ' rep' : ' reps'), more > 0 ? 'better' : '');
-  return make('p', 'Best set: same as last time');
+  if (weight) return ['Best set: ' + signed(weight) + ' kg', weight > 0];
+  if (more) return ['Best set: ' + signed(more) + (Math.abs(more) === 1 ? ' rep' : ' reps'), more > 0];
+  return ['Best set: same as last time', false];
 }
 
 function tr(tag, cells) {
@@ -103,11 +107,13 @@ function card(text, date) {
   const now = readSets(parts[1]), last = readSets(parts[3]);
   if (!now.length) throw new Error('No sets');
   const section = document.createElement('section'), table = document.createElement('table');
-  section.append(make('h2', decode(parts[0])), last.length ? verdict(now, last) : make('p', 'First time'), table);
-  table.append(tr('th', ['Set', date, last.length ? day(number(parts[2])) : '']));
+  const name = decode(parts[0]), lastDate = last.length ? day(number(parts[2])) : '';
+  const [result, isBetter] = last.length ? verdict(now, last) : ['First time', false];
+  section.append(make('h2', name), make('p', result, isBetter ? 'better' : ''), table);
+  table.append(tr('th', ['Set', date, lastDate]));
   for (let i = 0; i < Math.max(now.length, last.length); i++) table.append(tr('td', [i + 1, show(now[i]), show(last[i])]));
   table.append(tr('td', ['Volume', whole(volume(now)) + ' kg', last.length ? whole(volume(last)) + ' kg' : '']));
-  return { section, now };
+  return { section, now, last, name, lastDate, result, isBetter };
 }
 
 function build() {
@@ -120,21 +126,89 @@ function build() {
     box.append(make('dt', name), make('dd', value));
     list.append(box);
   }
-  const parts = [make('h1', decode(input.get('p'))), make('p', date), list];
+  const plan = decode(input.get('p'));
+  let trend = null;
+  const parts = [make('h1', plan), make('p', date), list];
   if (input.has('v')) {
     const change = total - number(input.get('v'));
-    parts.push(make('p', 'Volume: ' + signed(change) + ' kg since ' + day(number(input.get('w'))), change > 0 ? 'better' : ''));
+    trend = ['Volume: ' + signed(change) + ' kg since ' + day(number(input.get('w'))), change > 0];
+    parts.push(make('p', trend[0], trend[1] ? 'better' : ''));
   }
-  document.title = 'IronWatch ' + decode(input.get('p')) + ' ' + date; // the name of a saved file
+  document.title = 'IronWatch ' + plan + ' ' + date; // the name of a saved file
   $('app').append(...parts, ...cards.map(c => c.section));
+  return draw(plan, date, facts, trend, cards);
+}
+
+// The whole workout as one picture, never taller than a phone screen: a long workout only gets smaller letters.
+function draw(plan, date, facts, trend, cards) {
+  const WIDTH = 1080, MAX_HEIGHT = 1920, SHARP = 2, EDGE = 56, CARD = 156;
+  const top = trend ? 330 : 280, needed = top + cards.length * CARD + 30;
+  const zoom = Math.min(1, MAX_HEIGHT / needed), width = WIDTH / zoom;
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+  canvas.width = WIDTH * SHARP;
+  canvas.height = Math.round(needed * zoom * SHARP);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.scale(zoom * SHARP, zoom * SHARP);
+  const text = (value, x, y, size, color, bold, right) => {
+    const room = right ? width / 2 : width - EDGE - x;
+    c.textAlign = right ? 'right' : 'left';
+    c.fillStyle = color;
+    do { c.font = (bold ? '600 ' : '') + size + 'px system-ui, sans-serif'; } while (c.measureText(value).width > room && --size > 12);
+    c.fillText(value, x, y, room);
+  };
+  const compact = sets => sets.map(set => kg(set.quarters) + ' × ' + reps(set)).join('     ');
+  text(plan, EDGE, 100, 64, '#fff', true);
+  text(date, width - EDGE, 100, 40, '#aaa', false, true);
+  facts.forEach(([name, value], i) => {
+    const x = EDGE + i * (width - 2 * EDGE) / 4;
+    text(name, x, 172, 28, '#aaa');
+    text(String(value), x, 220, 42, '#fff', true);
+  });
+  if (trend) text(trend[0], EDGE, 280, 32, trend[1] ? '#aaff55' : '#aaa');
+  cards.forEach((card, i) => {
+    const y = top + i * CARD;
+    c.fillStyle = '#333';
+    c.fillRect(EDGE, y - 14, width - 2 * EDGE, 2);
+    text(card.result.replace('Best set: same', 'Same'), width - EDGE, y + 34, 30, card.isBetter ? '#aaff55' : '#aaa', false, true);
+    c.save();
+    c.beginPath();
+    c.rect(0, y - 10, width * 0.66, CARD);
+    c.clip(); // a long name must not run into the result
+    text(card.name, EDGE, y + 34, 36, '#fff', true);
+    c.restore();
+    text(compact(card.now), EDGE, y + 78, 34, '#fff');
+    if (card.last.length) text(card.lastDate + ':  ' + compact(card.last), EDGE, y + 118, 28, '#aaa');
+  });
+  return canvas;
+}
+
+function showPicture(file) {
+  $('image').src = URL.createObjectURL(file);
+  $('picture').hidden = false;
+  scrollTo(0, 0);
+}
+
+// Only the share menu of the phone can put a picture into the photos.
+async function saveImage(file) {
+  if (!navigator.canShare || !navigator.canShare({ files: [file] })) { showPicture(file); return; }
+  try { await navigator.share({ files: [file] }); }
+  catch (e) { if (e.name !== 'AbortError') showPicture(file); } // AbortError: the menu was closed
 }
 
 let opened = false;
 if (input.has('x')) {
-  try { build(); opened = true; }
+  try {
+    // Made in advance, because the share menu opens only right after a tap.
+    build().toBlob(blob => {
+      const file = new File([blob], document.title + '.png', { type: 'image/png' });
+      $('saveImage').onclick = () => saveImage(file);
+    });
+    opened = true;
+  }
   catch (e) { $('help').textContent = 'The report is damaged. Open it from the watch again.'; }
 }
 $('app').hidden = $('footer').hidden = !opened;
 $('help').hidden = opened;
-$('save').onclick = () => print();
+$('savePdf').onclick = () => print();
 </script>
