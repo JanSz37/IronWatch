@@ -9,7 +9,7 @@ import Toybox.SensorLogging;
 //! An app cannot write Garmin's own sets, so every set is a lap, from its start to the next one.
 //! tools/garmin.py turns these laps into real sets on the computer.
 class Recording {
-    //! Shorter recordings are dropped, so trying the app leaves no activities behind.
+    //! The user decides about shorter recordings, so trying the app leaves no activities behind.
     const MIN_SECONDS = 120;
     private const EXERCISE_BYTES = 40;
     private const RESULT_BYTES = 24;
@@ -19,6 +19,8 @@ class Recording {
     private var _workout as Workout;
     private var _session as ActivityRecording.Session? = null;
     private var _recorded as Session;
+    private var _short as ActivityRecording.Session? = null; // stopped, waits for answer()
+    private var _log as String = "";
     private var _firstSet as Number = 0;       // sets saved before this recording started
     private var _savedSets as Number = 0;
     private var _lapSet as WorkSet? = null;
@@ -117,7 +119,7 @@ class Recording {
         _workout.journal.add("ACTIVITY;" + _failedId + ";0;0;null;error");
     }
 
-    //! Also called when the app closes, so a workout left open still reaches Garmin Connect.
+    //! Saves the activity, or leaves a short one for answer().
     function finish(now as Number) as Void {
         var session = _session;
         if (session == null) { return; }
@@ -128,9 +130,28 @@ class Recording {
         var calories = info == null ? null : info.calories;
         var seconds = now - _startedAt;
         session.stop();
-        var result = seconds < MIN_SECONDS ? (session.discard() ? "discarded" : "error") : (session.save() ? "saved" : "error");
         Sensor.setEnabledSensors([] as Array<Sensor.SensorType>);
-        _workout.journal.add(Lang.format("ACTIVITY;$1$;$2$;$3$;$4$;$5$",
-            [_recorded.id, _startedAt, seconds, calories == null ? "null" : calories, result]));
+        _log = Lang.format("ACTIVITY;$1$;$2$;$3$;$4$;", [_recorded.id, _startedAt, seconds, calories == null ? "null" : calories]);
+        _short = session;
+        if (seconds >= MIN_SECONDS) { answer(true); }
+    }
+
+    //! True when a stopped activity waits for answer().
+    function isShort() as Boolean {
+        return _short != null;
+    }
+
+    function answer(save as Boolean) as Void {
+        var session = _short;
+        if (session == null) { return; }
+        _short = null;
+        var done = save ? session.save() : session.discard();
+        _workout.journal.add(_log + (!done ? "error" : (save ? "saved" : "discarded")));
+    }
+
+    //! For the end of the app, when nobody can be asked: a workout left open still reaches Garmin Connect.
+    function close(now as Number) as Void {
+        finish(now);
+        answer(true);
     }
 }

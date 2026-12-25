@@ -31,7 +31,7 @@ class IronWatchApp extends Application.AppBase {
         var now = Time.now().value();
         nav.workout.save(now); // training data first, it matters more than the activity
         var recording = nav.recording;
-        if (recording != null) { recording.finish(now); }
+        if (recording != null) { recording.close(now); }
         nav.motion.writeLog();
     }
 }

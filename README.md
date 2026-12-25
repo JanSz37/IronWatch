@@ -17,8 +17,9 @@ IronWatch is a strength-training app for the Garmin fēnix 7X Pro, written in Mo
 - Every saved set is also written to a log file that you can copy to your computer.
 - The workout is saved as a strength activity, with heart rate and calories measured by the watch, and syncs to Garmin Connect like any other.
 - A script on the computer adds your sets, with weights and reps, to the Garmin Connect activity.
-- Exercises can be added on the phone (new, not yet confirmed on a real watch).
-- The app goes online only when you add exercises on the phone. Your sets stay on the watch.
+- Exercises can be added on the phone.
+- After a workout you can open a report on the phone, with every set next to the last time (new, not yet confirmed on a real phone).
+- The app goes online only when you open one of these two pages. Your sets leave the watch only with the report and the Garmin activity.
 
 ## Status
 

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>IronWatch report</title>
+<!-- Opened by the watch through the Garmin Connect app. It has no server and keeps nothing: the workout comes in
+     the address. The format is described in source/Report.mc. -->
+<style>
+:root { color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 560px; padding: 20px 16px 110px; background: #000; color: #fff; font: 17px system-ui, sans-serif }
+h1 { font-size: 26px; margin: 4px 0 2px }
+h2 { font-size: 19px; margin: 0; overflow-wrap: anywhere }
+p { color: #aaa; margin: 6px 0 }
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 20px 0 8px }
+dt { color: #aaa; font-size: 15px }
+dd { margin: 2px 0 0; font-size: 26px; font-weight: 600 }
+section { margin-top: 28px; padding-top: 16px; border-top: 1px solid #333 }
+table { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th { color: #aaa; font-size: 15px; font-weight: 400; text-align: left }
+th, td { padding: 5px 8px 5px 0; vertical-align: top }
+th:first-child { width: 22% }
+th:nth-child(2) { width: 39% }
+td:last-child, tr:last-child td { color: #aaa }
+.better { color: #aaff55 }
+footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #000; border-top: 1px solid #333 }
+button { display: block; width: 100%; max-width: 528px; min-height: 48px; margin: 0 auto; border: 0; border-radius: 24px; background: #ff5500; color: #000; font: inherit; font-weight: 600 }
+:focus-visible { outline: 3px solid #aaff55; outline-offset: 2px }
+[hidden] { display: none !important }
+</style>
+
+<main id="app" hidden></main>
+<p id="help" hidden>Open this page from the watch: finish a workout in IronWatch, then press START on its summary.</p>
+<footer id="footer" hidden><button id="done">Done</button></footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const input = new URLSearchParams(location.search);
+// Letters outside plain ASCII travel as ^ and four hex digits.
+const decode = text => text.replace(/\^([0-9a-f]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+const day = epoch => new Date(epoch * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const kg = quarters => (quarters / 4).toString();
+const whole = value => value.toLocaleString('en-US');
+
+function make(tag, text, name) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (name) e.className = name;
+  return e;
+}
+
+function number(text) {
+  if (!/^\d{1,10}$/.test(text || '')) throw new Error('Not a number');
+  return +text;
+}
+
+function readSets(text) {
+  return text === '' ? [] : text.split(',').map(set => {
+    const m = /^(\d{1,4})x(\d{1,3})(?:\/(\d{1,3}))?$/.exec(set);
+    if (!m) throw new Error('Not a set');
+    const left = m[3] === undefined ? null : +m[3];
+    return { quarters: +m[1], reps: +m[2], left, total: +m[2] + (left || 0) };
+  });
+}
+
+const reps = set => set.left === null ? set.reps : 'R' + set.reps + ' L' + set.left;
+const show = set => set ? kg(set.quarters) + ' kg × ' + reps(set) : '';
+// The same rounding as on the watch.
+const volume = sets => Math.floor((sets.reduce((sum, set) => sum + set.quarters * set.total, 0) + 2) / 4);
+// More weight wins, then more reps. The same rule as on the watch.
+const best = sets => sets.reduce((a, b) => b.quarters > a.quarters || (b.quarters === a.quarters && b.total > a.total) ? b : a);
+const signed = value => (value < 0 ? '−' : '+') + whole(Math.abs(value));
+
+// The best set against the best set of the last time.
+function verdict(now, last) {
+  // One-handed and normal sets cannot be compared, so the watch sends only sets of one kind for the last time.
+  now = now.filter(set => (set.left === null) === (last[0].left === null));
+  const a = best(now), b = best(last), weight = (a.quarters - b.quarters) / 4, more = a.total - b.total;
+  if (weight) return make('p', 'Best set: ' + signed(weight) + ' kg', weight > 0 ? 'better' : '');
+  if (more) return make('p', 'Best set: ' + signed(more) + (Math.abs(more) === 1 ? ' rep' : ' reps'), more > 0 ? 'better' : '');
+  return make('p', 'Best set: same as last time');
+}
+
+function tr(tag, cells) {
+  const row = document.createElement('tr');
+  row.append(...cells.map(text => make(tag, text)));
+  return row;
+}
+
+function card(text, date) {
+  const parts = text.split('~');
+  if (parts.length !== 4) throw new Error('Not an exercise');
+  const now = readSets(parts[1]), last = readSets(parts[3]);
+  if (!now.length) throw new Error('No sets');
+  const section = document.createElement('section'), table = document.createElement('table');
+  section.append(make('h2', decode(parts[0])), last.length ? verdict(now, last) : make('p', 'First time'), table);
+  table.append(tr('th', ['Set', date, last.length ? day(number(parts[2])) : '']));
+  for (let i = 0; i < Math.max(now.length, last.length); i++) table.append(tr('td', [i + 1, show(now[i]), show(last[i])]));
+  table.append(tr('td', ['Volume', whole(volume(now)) + ' kg', last.length ? whole(volume(last)) + ' kg' : '']));
+  return { section, now };
+}
+
+function build() {
+  const date = day(number(input.get('t'))), cards = input.get('x').split('|').map(text => card(text, date)), sets = cards.flatMap(c => c.now), minutes = number(input.get('m'));
+  const total = volume(sets), list = document.createElement('dl');
+  const facts = [['Volume', whole(total) + ' kg'], ['Time', minutes ? minutes + ' min' : 'Unknown'], ['Sets', sets.length],
+    ['Reps', whole(sets.reduce((sum, set) => sum + set.total, 0))]];
+  for (const [name, value] of facts) {
+    const box = document.createElement('div');
+    box.append(make('dt', name), make('dd', value));
+    list.append(box);
+  }
+  const parts = [make('h1', decode(input.get('p'))), make('p', date), list];
+  if (input.has('v')) {
+    const change = total - number(input.get('v'));
+    parts.push(make('p', 'Volume: ' + signed(change) + ' kg since ' + day(number(input.get('w'))), change > 0 ? 'better' : ''));
+  }
+  $('app').append(...parts, ...cards.map(c => c.section));
+}
+
+let opened = false;
+if (input.has('x')) {
+  try { build(); opened = true; }
+  catch (e) { $('help').textContent = 'The report is damaged. Open it from the watch again.'; }
+}
+$('app').hidden = $('footer').hidden = !opened;
+$('help').hidden = opened;
+// Garmin Connect closes the page when it reaches sent.html.
+$('done').onclick = () => { location.href = 'sent.html?r=1'; };
+</script>

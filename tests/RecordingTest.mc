@@ -22,6 +22,19 @@ module Recorded {
     }
 }
 
+//! Remembers the answers, because the log line is written out at once.
+(:test)
+class AnswerSpy extends Recording {
+    var answers as Array<Boolean> = [] as Array<Boolean>;
+
+    function initialize(workout as Workout) { Recording.initialize(workout); }
+
+    function answer(save as Boolean) as Void {
+        answers.add(save);
+        Recording.answer(save);
+    }
+}
+
 (:test)
 function activityCoversTheWholeWorkout(logger as Logger) as Boolean {
     var t = Fixture.T0;
@@ -53,10 +66,13 @@ function activityIsSavedOrDropped(logger as Logger) as Boolean {
     w.saveSet(t + 40);
     w.journal = [] as Array<String>;
     r.finish(t + 60);
+    Test.assert(r.isShort() && !r.isRunning());
+    Test.assertEqual(w.journal.size(), 0);         // waits for the answer
+    r.answer(false);
     logger.debug(w.journal[0]);
     Test.assert(w.journal[0].find("ACTIVITY;" + w.active.id + ";" + t + ";60;") == 0);
     Test.assert(w.journal[0].find(";discarded") != null);
-    r.finish(t + 61);                              // closing twice does nothing
+    r.close(t + 61);                               // closing twice does nothing
     Test.assertEqual(w.journal.size(), 1);
 
     var first = w.active.id;
@@ -79,5 +95,43 @@ function longNamesFitTheActivityField(logger as Logger) as Boolean {
     Test.assertEqual(Format.fitText("Bench press", 40), "Bench press");
     Test.assertEqual(Format.fitText("Bench press", 6), "Bench");
     Test.assertEqual(Format.fitText("Ławka", 5), "Ław"); // four bytes and the end mark
+    return true;
+}
+
+(:test)
+function shortActivityIsAskedAbout(logger as Logger) as Boolean {
+    var t = Fixture.T0;
+    var nav = Recorded.clean();
+    var spy = new AnswerSpy(nav.workout);
+    nav.recording = spy;
+    Buttons.press(nav, "GG+++++G", t);             // one quick set
+    TwoPlans.pick(nav, "Finish workout", t + 20);
+    Buttons.press(nav, "G", t + 40);
+    Test.assertEqual(Buttons.selected(nav), "SHORT ACTIVITY|Save to Garmin|");
+    Test.assert(nav.message == null);
+    Buttons.press(nav, "BM-", t + 41);             // no way around the question
+    Test.assertEqual(Buttons.selected(nav), "SHORT ACTIVITY|Do not save|");
+    Test.assert(spy.isShort());
+    Buttons.press(nav, "G", t + 45);
+    Test.assert(!spy.isShort() && spy.answers.size() == 1 && !spy.answers[0]);
+    Test.assert((nav.overlay as Overlay).justFinished); // back on the summary
+    Test.assertEqual(nav.message as String, nav.SAVED);
+    Test.assertEqual(Store.ids().size(), 2);       // the sets are kept either way
+    return true;
+}
+
+(:test)
+function shortActivityIsAskedAboutBeforeExit(logger as Logger) as Boolean {
+    var t = Fixture.T0;
+    var nav = Recorded.clean();
+    var spy = new AnswerSpy(nav.workout);
+    nav.recording = spy;
+    Buttons.press(nav, "GG+++++G", t);
+    TwoPlans.pick(nav, "Exit", t + 20);
+    Test.assertEqual(Buttons.selected(nav), "SHORT ACTIVITY|Save to Garmin|");
+    Test.assert(!nav.exitRequested);
+    Buttons.press(nav, "G", t + 60);
+    Test.assert(!spy.isShort() && spy.answers.size() == 1 && spy.answers[0]);
+    Test.assert(nav.exitRequested);
     return true;
 }

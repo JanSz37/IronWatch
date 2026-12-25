@@ -30,8 +30,8 @@ Fields are separated by `;`. Times are Unix time in seconds. A session id is a n
 | `EDIT;session;order;kg;reps` | A saved set is edited |
 | `DELETE;session` | A session is deleted |
 | `ACTIVITY;session;start;seconds;kcal;result` | A Garmin activity ends. `result` is `saved`, `discarded` or `error`. |
-| `PHONE;ask;result` | The phone was asked to open the exercise page. `result` is `sent` or `no phone`. |
-| `PHONE;code;result` | An answer from the phone page. `code` is a Garmin or HTTP code, `result` is `list` or `nothing`. |
+| `PHONE;page;result` | The phone was asked to open `exercises.html` or `report.html`. `result` is `sent` or `no phone`. |
+| `PHONE;code;result` | An answer from a phone page. `code` is a Garmin or HTTP code, `result` is `list` or `nothing`. The report always gives `nothing`. |
 | `IMPORT;session;plan;sets` | A session is imported from `history.json` |
 
 | Field | Meaning |
@@ -83,7 +83,7 @@ The app records the workout as a strength training activity named after the plan
 - The watch measures heart rate and calories itself, from your user profile. The app does not calculate them.
 - Garmin Connect shows time, heart rate and calories, but not your sets. An app cannot write Garmin's own sets. It stores them as laps with its own fields, which Garmin Connect does not show for strength training. See below for a way around it.
 - A set corrected after the next one has started keeps its old lap.
-- Recordings under 2 minutes are discarded.
+- After a recording under 2 minutes the app asks `SHORT ACTIVITY`: `Save to Garmin` or `Do not save`. Your sets stay in IronWatch either way. If the app is closed in another way than `Exit`, the recording is saved.
 - If you leave the app during a workout, the activity so far is saved. When you come back and start another set, a second activity begins. Your IronWatch session stays in one piece.
 - Do not run Garmin's own strength activity for the same workout, or you will have it twice.
 

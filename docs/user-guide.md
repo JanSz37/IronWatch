@@ -116,7 +116,7 @@ If no notification comes, select the row again. If that does not help, restart t
 - Saved sets stay when you delete an exercise.
 - The limit is 40 exercises, with names up to 40 letters and no emoji.
 - `Bad list` means the answer was damaged. Nothing was changed.
-- Your plan and exercise names are part of the page address, so the server of the page, GitHub, can see them. Sets and results are never sent.
+- Your plan and exercise names are part of the page address, so the server of the page, GitHub, can see them. Your sets are sent only when you open the [report](#report-on-the-phone).
 
 ## Exercise list
 
@@ -166,7 +166,13 @@ Page 1 shows:
 
 The next pages show each exercise: up to the last ten sets, and `Last time` with your best set from then. Best means more weight, then more reps. A green triangle means you beat it today.
 
-Press **`START: finish`** on page 1 to close the session. `Saved` appears. START on another page only returns to page 1. BACK before that leaves the session open.
+Press **`START: finish`** on page 1 to close the session. `Workout saved` appears. If the workout took under 2 minutes, the app first asks if you want the [Garmin activity](data.md#garmin-activity). START on another page only returns to page 1. BACK before that leaves the session open.
+
+### Report on the phone
+
+After `Workout saved`, or on the `Summary` of an older session, press **`START: phone report`** on page 1. Open the Garmin Connect app and tap the notification. The page shows every set next to the last time you did the exercise, and the change of the best set. Tap **Done** to close it.
+
+The report is not part of Garmin Connect and nothing is stored: open it from the watch whenever you need it. Plan and exercise names, sets, and times are part of the page address, so the server of the page, GitHub, can see them. Heart rate and calories are not sent.
 
 ## Deleting a session
 

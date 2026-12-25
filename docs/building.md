@@ -107,9 +107,9 @@ Keep the same file name for later updates, or the app starts with empty data.
 
 Back up your logs before you replace the app.
 
-## The phone page
+## The phone pages
 
-`docs/exercises.html` is the page behind `My exercises`. The app opens it from the address in `source/Phone.mc`. If you publish your own copy, for example with GitHub Pages from the `docs` folder, change `PAGE_URL` there. It must be HTTPS. Publish `docs/sent.html` next to it.
+`docs/exercises.html` is the page behind `My exercises`, and `docs/report.html` is the report. The app opens them from the address in `source/Phone.mc`. If you publish your own copy, for example with GitHub Pages from the `docs` folder, change `PAGE_URL` there. It must be HTTPS. Publish `docs/sent.html` next to them.
 
 The simulator opens the page but did not pass the answer back in our tests. The whole way was confirmed with a fēnix 7X Pro and an iPhone, so check changes there.
 

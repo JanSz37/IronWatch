@@ -133,13 +133,13 @@ class MainView extends WatchUi.View {
     //! Page 0 has the totals, then one page per trained exercise.
     private function drawSummary(dc as Dc, o as Overlay) as Void {
         var s = o.session;
-        if (o.pos == 0) { drawTotals(dc, o, s); }
+        if (o.pos == 0) { drawTotals(dc, s); }
         else { drawExerciseSummary(dc, s, s.trained()[o.pos - 1]); }
         var message = _nav.message;
         text(dc, 231, message != null ? message : (o.pos + 1) + " / " + _nav.rowCount(o), 15, message != null ? ORANGE : GREY, 110);
     }
 
-    private function drawTotals(dc as Dc, o as Overlay, s as Session) as Void {
+    private function drawTotals(dc as Dc, s as Session) as Void {
         text(dc, 38, s.name + " · " + Format.day(s.sets[0].startedAt), 18, ORANGE, 140);
         text(dc, 79, Format.thousands(s.volume()) + " kg", 46, WHITE, 200);
         text(dc, 113, "Sets " + s.sets.size() + " · Reps " + s.totalReps(), 20, WHITE, 210);
@@ -152,10 +152,10 @@ class MainView extends WatchUi.View {
         }
         if (s.id == _nav.workout.active.id) {
             pill(dc, 197, "START: finish", ORANGE, BLACK, 150);
-            target(45, 178, 170, 38, KEY_GO, null);
-        } else if (o.justFinished) {
-            text(dc, 197, "Saved", 18, GREY, 150);
+        } else {
+            pill(dc, 197, "START: phone report", ORANGE, BLACK, 170);
         }
+        target(45, 178, 170, 38, KEY_GO, null);
     }
 
     private function drawExerciseSummary(dc as Dc, s as Session, exercise as Number) as Void {

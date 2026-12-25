@@ -145,7 +145,8 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Buttons.press(nav, "G", t + 335);
     Test.assertEqual(nav.workout.active.name, "Lower");
     Test.assert((nav.overlay as Overlay).justFinished);
-    Buttons.press(nav, "G", t + 340);              // a second press does nothing
+    Buttons.press(nav, "G", t + 340);              // a second press only asks for the report
+    Test.assertEqual(nav.message as String, nav.NO_PHONE); // tests have none
     Test.assertEqual(Store.ids().size(), 2);
     Buttons.press(nav, "B", t + 345);
     Test.assertEqual(Buttons.selected(nav), "SESSIONS|+ New session|");

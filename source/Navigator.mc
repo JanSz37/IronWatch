@@ -4,7 +4,7 @@ import Toybox.Time;
 enum Key { KEY_GO, KEY_BACK, KEY_PLUS, KEY_MINUS, KEY_OVERVIEW, KEY_FINE }
 //! What the user should feel: TICK for one step, ACTION for a started, finished or saved set.
 enum Feedback { NONE, TICK, ACTION }
-enum Level { SESSIONS, EXERCISES, SETS, CONFIRM_NEW, EDIT, DIAGNOSTICS, SUMMARY, NEXT, DONE, CONFIRM_DELETE }
+enum Level { SESSIONS, EXERCISES, SETS, CONFIRM_NEW, EDIT, DIAGNOSTICS, SUMMARY, NEXT, DONE, CONFIRM_DELETE, SHORT }
 
 //! One list row. The mark points at the current exercise.
 class Row {
@@ -35,6 +35,8 @@ class Overlay {
     var parent as Overlay? = null;
     // Used only by SUMMARY.
     var justFinished as Boolean = false;
+    // Used only by SHORT: leave the app after the answer.
+    var thenExit as Boolean = false;
 
     function initialize(level_ as Level, session_ as Session, exercise_ as Number, pos_ as Number) {
         level = level_;
@@ -58,6 +60,8 @@ class Navigator {
     const FINISH_FIRST = "Finish the set";
     const NO_SPACE = "No space";
     const NO_SETS = "No sets";
+    const NO_PHONE = "No phone";
+    const SAVED = "Workout saved";
     private const ROW_NEW = -1;
     private const ROW_FINISH = -2;
     private const ROW_DIAGNOSTICS = -3;
@@ -98,7 +102,9 @@ class Navigator {
         feedback = NONE;
         var before = workout.mode();
         var o = overlay;
-        if (key == KEY_OVERVIEW) {
+        if (o != null && o.level == SHORT) {
+            pressShort(o, key);
+        } else if (key == KEY_OVERVIEW) {
             if (o == null) { openExercises(workout.active, workout.active.current); }
             else if (o.parent != null) { overlay = o.parent; }
             else { close(); }
@@ -120,9 +126,35 @@ class Navigator {
         if (r != null) {
             r.withMotion = motion.diagnostics;
             r.sync(now);
+            if (r.isShort()) { askAboutShort(); }
         }
         motion.sync();
         if (workout.saveFailed) { message = NO_SPACE; }
+    }
+
+    //! A very short activity may be just a try, so the user decides if it goes to Garmin Connect.
+    private function askAboutShort() as Void {
+        var o = overlay;
+        if (o != null && o.level == SHORT) { return; }
+        var question = new Overlay(SHORT, workout.active, 0, 0);
+        question.parent = o;
+        question.thenExit = exitRequested;
+        exitRequested = false;
+        message = null; // "Workout saved" would look like an answer
+        overlay = question;
+    }
+
+    //! Only START answers. Every other way out would have to guess.
+    private function pressShort(o as Overlay, key as Key) as Void {
+        if (key == KEY_PLUS || key == KEY_MINUS) { turn(key == KEY_PLUS ? -1 : 1); }
+        if (key != KEY_GO) { return; }
+        var r = recording;
+        if (r != null) { r.answer(o.pos == 0); }
+        var parent = o.parent;
+        if (parent != null && parent.justFinished) { message = SAVED; }
+        overlay = parent;
+        exitRequested = o.thenExit;
+        feedback = ACTION;
     }
 
     //! True when the current screen changes a weight.
@@ -263,8 +295,9 @@ class Navigator {
                 feedback = ACTION;
             } else { message = NO_SPACE; }
         } else if (o.level == SUMMARY) {
-            if (isActive && o.pos == 0) { finish(o, now); } // only where the button is visible
-            else { o.pos = 0; }
+            if (o.pos > 0) { o.pos = 0; } // the buttons are on the first page
+            else if (isActive) { finish(o, now); }
+            else { openReport(o.session); }
         } else if (o.level == CONFIRM_DELETE) {
             if (o.pos == 0) { openExercises(o.session, -1); }
             else if (workout.deleteSession(o.session.id)) {
@@ -336,13 +369,20 @@ class Navigator {
         } else if (entry == ROW_FINISH) {
             openFinish(now);
         } else {
+            var r = recording;
+            if (r != null) { r.finish(now); }
             exitRequested = true;
         }
     }
 
     private function openPhone() as Void {
         var p = phone;
-        message = p != null ? p.open() : "No phone";
+        message = p != null ? p.openExercises() : NO_PHONE;
+    }
+
+    private function openReport(s as Session) as Void {
+        var p = phone;
+        message = p != null ? p.openReport(s) : NO_PHONE;
     }
 
     //! The list edited on the phone. A wrong one is refused as a whole.
@@ -370,6 +410,7 @@ class Navigator {
         history.suggestWeights();
         workout.isOpen = false;
         o.justFinished = true;
+        message = SAVED;
         feedback = ACTION;
     }
 
@@ -428,6 +469,7 @@ class Navigator {
         if (o.level == CONFIRM_DELETE) { return "DELETE " + Format.day(o.session.sets[0].startedAt).toUpper() + "?"; }
         if (o.level == NEXT) { return "WHAT NEXT?"; }
         if (o.level == DONE) { return "DONE"; }
+        if (o.level == SHORT) { return "SHORT ACTIVITY"; }
         if (o.level == DIAGNOSTICS) { return "READING / RESULT"; }
         return o.session.exerciseNames[o.exercise];
     }
@@ -439,7 +481,7 @@ class Navigator {
         }
         if (o.level == DONE) { return exercisesOn(o).size(); }
         if (o.level == NEXT) { return exercisesOn(o).size() + (o.session.trained().size() > 0 ? 3 : 2); }
-        if (o.level == CONFIRM_DELETE) { return 2; }
+        if (o.level == CONFIRM_DELETE || o.level == SHORT) { return 2; }
         if (o.level == CONFIRM_NEW) { return workout.plans.size() + 1; }
         if (o.level == SUMMARY) { return o.session.trained().size() + 1; }
         if (o.level == DIAGNOSTICS) { return o.session.sets.size() + 2; }
@@ -456,6 +498,7 @@ class Navigator {
         if (o.level == CONFIRM_NEW) {
             return new Row(i == workout.plans.size() ? "Back" : workout.plans[i]["name"] as String, "", false);
         }
+        if (o.level == SHORT) { return new Row(i == 0 ? "Save to Garmin" : "Do not save", "", false); }
         var s = o.session;
         if (o.level == DIAGNOSTICS) { return diagnosticsRow(s, i); }
         var isActive = s.id == workout.active.id;
