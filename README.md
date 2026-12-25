@@ -81,3 +81,7 @@ The dataset has no barbell work and no sets to failure. A still wrist gives no r
 - Add a test in `tests/` for new logic.
 - If you change the constants or steps in `source/RepDetector.mc`, make the same change in `tools/dev/detector.py` and run its `check`.
 - Do not commit your `plan.json`, `history.json`, logs, backups or developer key.
+
+## License
+
+[MIT](LICENSE)
