@@ -1,62 +1,64 @@
-# IronLog • brief dla Claude Code
+# IronLog • brief for Claude Code
 
-Zbuduj dla mnie **natywną aplikację treningową na Garmin fēnix 7X Pro** w Connect IQ (Monkey C). Jestem programistą, używam iPhone’a. Chcę obsługiwać cały trening z nadgarstka, a plan przygotowywać na komputerze.
+This is the original specification, kept for history. The app has changed since; see README.md.
 
-Docelowy ekran jest okrągły i dotykowy, **280 × 280 px**. W Connect IQ wybierz profil `fenix7xpro` i potwierdź wariant urządzenia w SDK przed kompilacją. Prototyp skaluje grafikę wektorową do rozmiaru ekranu. W wersji natywnej oblicz położenie elementów i obszar dotykowy pierścienia względem rzeczywistych wymiarów tarczy.
+Build for me a **native training app for the Garmin fēnix 7X Pro** in Connect IQ (Monkey C). I'm a developer, and I use an iPhone. I want to run the whole workout from the wrist, and prepare the plan on a computer.
 
-Dołączam `IronLog.html` w wersji 0.3. Podoba mi się układ tarczy, sterowanie bocznymi przyciskami, pomarańczowe zaznaczenie i widok list. Potraktuj je jako punkt odniesienia dla aplikacji na zegarek. Kod logiki sesji znajdziesz w końcowym bloku `<script>`. Wcześniejsza duża sekcja HTML zawiera przykładowe ekrany do podglądu bez JavaScriptu. Pomiń ją przy przenoszeniu logiki. Zewnętrzny panel obok zegarka służy wyłącznie do testów.
+The target screen is round and touch-enabled, **280 × 280 px**. In Connect IQ, select the `fenix7xpro` profile and confirm the device variant in the SDK before building. The prototype scales the vector graphics to the screen size. In the native version, calculate the position of elements and the touch area of the ring relative to the real dimensions of the dial.
 
-## Jak trenuję
+I'm attaching `IronLog.html` in version 0.3. I like the dial layout, control with the side buttons, the orange selection, and the list view. Treat them as the reference point for the watch app. The session logic code is in the final `<script>` block. The earlier large HTML section contains sample screens for preview without JavaScript. Skip it when moving the logic. The external panel next to the watch is for testing only.
 
-Po rozgrzewce zwykle zaczynam od najcięższej serii roboczej. Prawie każdą serię robię do upadku, a w kolejnych zmniejszam ciężar zależnie od dyspozycji. Z góry nie wiem, ile zrobię powtórzeń ani ile serii będę potrzebował. Chcę sam decydować o zmianie obciążenia. Maszyna może być zajęta, więc kolejność ćwiczeń musi pozostać elastyczna.
+## How I train
 
-## Najważniejszy przebieg
+After warm-up, I usually start with the heaviest working set. I do almost every set to failure, and in the following ones I reduce the weight depending on how I feel. I don't know in advance how many reps I'll do or how many sets I'll need. I want to decide on the load change myself. The machine may be busy, so the order of exercises must stay flexible.
 
-1. Po uruchomieniu od razu widzę pierwsze ćwiczenie, numer serii i duży ciężar w kg. Przy niedokończonej sesji chcę wrócić do miejsca, w którym przerwałem.
-2. Ustawiam ciężar co **1,25 kg** przyciskami UP/DOWN. Dodatkowo chcę móc przesuwać palcem po obwodzie ekranu jak po pokrętle. To wirtualny pierścień. Po pierwszej serii podpowiedz ostatni ciężar dla tego ćwiczenia.
-3. Naciskam **START**. Zegarek liczy powtórzenia z ruchu nadgarstka. Widzę duży licznik, ciężar i czas serii. Sam decyduję, kiedy kończę serię, naciskając ponownie ten sam przycisk.
-4. Od razu widzę wykrytą liczbę powtórzeń. Mogę ją skorygować przyciskami lub pokrętłem co 1. Czas odpoczynku licz od zakończenia wysiłku, także podczas korekty.
-5. Na ekranie korekty **START zapisuje wynik i przygotowuje kolejną serię**, a **BACK zapisuje wynik i przechodzi do następnego ćwiczenia**. Pokaż obie akcje na ekranie. Po ostatnim ćwiczeniu BACK prowadzi do przeglądu. Każda akcja zapisuje serię dokładnie raz.
+## Main flow
 
-## Nawigacja i historia
+1. After launching, I immediately see the first exercise, the set number, and a large weight in kg. If a session is unfinished, I want to return to where I stopped.
+2. I set the weight in steps of **1.25 kg** with the UP/DOWN buttons. In addition, I want to be able to swipe my finger around the edge of the screen like a dial. This is a virtual ring. After the first set, suggest the last weight for this exercise.
+3. I press **START**. The watch counts reps from wrist movement. I see a large counter, the weight, and the set time. I decide myself when I finish the set, by pressing the same button again.
+4. I immediately see the detected number of reps. I can correct it with the buttons or the dial, in steps of 1. Count the rest time from the end of the effort, including during correction.
+5. On the correction screen, **START saves the result and prepares the next set**, and **BACK saves the result and goes to the next exercise**. Show both actions on the screen. After the last exercise, BACK leads to the review. Each action saves the set exactly once.
 
-Całość ma działać bez dotyku. Na listach UP/DOWN przewijają, START wybiera, BACK cofa o poziom. Na ekranie ustawiania ciężaru BACK otwiera ćwiczenia, kolejny BACK pokazuje sesje. Przytrzymanie UP/MENU ma otwierać lub zamykać przegląd z dowolnego ekranu. Sprawdź obsługę tego gestu na urządzeniu. Jeśli wymaga innego skrótu, zachowaj dostęp przyciskami i opisz zmianę.
+## Navigation and history
 
-- **Sesje → ćwiczenia → serie → powtórzenia i ciężar.** Na tarczy pokazuj kilka wierszy naraz, jak w prototypie. Wyróżnij zaznaczony wiersz, oznacz bieżące ćwiczenie i pokaż liczbę zapisanych serii.
-- Pozwól przejść do dowolnego ćwiczenia, wrócić do pominiętego i kontynuować numerację. Dla ćwiczenia bez serii pomiń pustą listę i od razu pokaż ciężar.
-- Pozwól poprawić ciężar i powtórzenia dowolnej wcześniejszej serii, również w historii sesji. Edycja ma mieć zapis i anulowanie. Zachowaj pierwotną kolejność i czasy.
-- Oddziel stan treningu od przeglądanej pozycji. Otwieranie historii nie może zerować licznika, gubić korekty ani przypisywać trwającej serii do innego ćwiczenia. Przed przełączeniem ćwiczenia podczas wysiłku wymagaj zakończenia serii.
-- Rozpoczęcie nowej sesji powinno zachować poprzednią w historii. Trening ma działać offline.
+Everything should work without touch. In lists, UP/DOWN scroll, START selects, and BACK goes up one level. On the weight setting screen, BACK opens the exercises, another BACK shows the sessions. Holding UP/MENU should open or close the review from any screen. Check how this gesture works on the device. If it requires a different shortcut, keep access with the buttons and describe the change.
 
-## Plan i dane
+- **Sessions → exercises → sets → reps and weight.** On the dial, show several rows at once, as in the prototype. Highlight the selected row, mark the current exercise, and show the number of saved sets.
+- Allow moving to any exercise, returning to a skipped one, and continuing the numbering. For an exercise without sets, skip the empty list and show the weight right away.
+- Allow correcting the weight and reps of any earlier set, including in session history. Editing must have save and cancel. Keep the original order and times.
+- Separate the workout state from the position being viewed. Opening history must not reset the counter, lose a correction, or assign an ongoing set to another exercise. Before switching exercises during effort, require the set to be finished.
+- Starting a new session should keep the previous one in history. The workout must work offline.
 
-Chcę wprowadzać plan JSON-em z komputera. Kolejność tablicy jest domyślna. Przykład zgodny z prototypem:
+## Plan and data
+
+I want to enter the plan as JSON from a computer. The order of the array is the default. Example consistent with the prototype:
 
 ```json
 {
   "version": 1,
   "name": "Push A",
   "exercises": [
-    {"id": "bench", "name": "Ławka płaska", "startKg": 80},
-    {"id": "incline", "name": "Hantle skos", "startKg": 32.5},
+    {"id": "bench", "name": "Flat bench", "startKg": 80},
+    {"id": "incline", "name": "Incline dumbbells", "startKg": 32.5},
     {"id": "ohp", "name": "OHP"}
   ]
 }
 ```
 
-Wymagaj unikalnego ID i nazwy. Ciężar początkowy jest opcjonalny. Nie wymagaj celów powtórzeń, liczby serii ani procentów 1RM. Na początek wystarczy plan wczytywany przy budowaniu projektu z łatwego do podmiany pliku.
+Require a unique ID and name. The starting weight is optional. Don't require rep targets, number of sets, or 1RM percentages. To start, a plan loaded at build time from an easily replaceable file is enough.
 
-Eksport pozostaje otwarty. Preferuję JSON z identyfikatorem sesji, kopią nazw i ID ćwiczeń oraz tablicami serii. Dla serii proponuję `order` w skali całej sesji, `weightKg`, `reps`, `detectedReps`, `startedAt` i `endedAt`. Zachowaj oddzielnie odczyt i wynik po korekcie. Gdy nie ma odczytu, zapisz `null`. Proponuję przechowywać ciężar wewnętrznie jako całkowitą liczbę kroków co 1,25 kg.
+Export remains open. I prefer JSON with a session identifier, a copy of exercise names and IDs, and arrays of sets. For sets, I propose `order` on the scale of the whole session, `weightKg`, `reps`, `detectedReps`, `startedAt`, and `endedAt`. Keep the reading and the result after correction separately. When there is no reading, save `null`. I propose storing the weight internally as an integer number of 1.25 kg steps.
 
-Zaproponuj prosty sposób wyciągnięcia danych z zegarka po treningu. API, FIT, backend i osobną aplikację na iOS zostawiam do decyzji po działającym prototypie na urządzeniu.
+Propose a simple way to extract data from the watch after a workout. I leave the API, FIT, backend, and a separate iOS app to be decided after a working prototype on the device.
 
-## Od czego zacząć
+## Where to start
 
-1. Obejrzyj prototyp i sprawdź dostępność SDK, profil urządzenia, mapowanie przycisków, limity pamięci i publiczne API czujników. Zweryfikuj, czy natywny licznik powtórzeń jest dostępny dla własnej Watch App.
-2. Zaimplementuj działający przebieg od wyboru ciężaru przez zapis i korektę do przeglądu. Zapisuj stan lokalnie po każdej zatwierdzonej zmianie. Uruchom w symulatorze, jeśli narzędzia są dostępne.
-3. **Automatyczne liczenie to kluczowa funkcja.** HTML symuluje powtórzenie co 2,1 s. W wydaniu na zegarek nie generuj powtórzeń z czasu. Jeśli natywny licznik jest niedostępny, wydziel detektor korzystający z danych ruchu. Przygotuj tryb diagnostyczny do porównania jego wyniku z ręczną korektą na prawdziwym zegarku. Obsłuż też ćwiczenia, w których nadgarstek prawie się nie porusza.
-4. Dostarcz kod, instrukcję budowania i wgrania na mój zegarek oraz krótki opis wykonanych testów. Wyraźnie zaznacz, co sprawdziłeś na symulatorze i co wymaga urządzenia. Zacznij implementację po krótkim planie.
+1. Look at the prototype and check the SDK availability, the device profile, the button mapping, the memory limits, and the public sensor API. Verify whether the native rep counter is available for your own Watch App.
+2. Implement a working flow from weight selection through saving and correction to review. Save the state locally after every approved change. Run it in the simulator if the tools are available.
+3. **Automatic counting is the key feature.** The HTML simulates a rep every 2.1 s. In the watch release, do not generate reps from time. If the native counter is unavailable, isolate a detector that uses motion data. Prepare a diagnostic mode to compare its result with manual correction on a real watch. Also handle exercises in which the wrist barely moves.
+4. Deliver the code, instructions for building and loading it onto my watch, and a short description of the tests performed. Clearly mark what you checked in the simulator and what requires the device. Start the implementation after a short plan.
 
-## Test akceptacyjny
+## Acceptance test
 
-Samymi przyciskami zapisz na ławce 80 kg × 8, korygując wykryte 7 na 8. Następnie zapisz 76,25 kg × 9. Pomiń zajęte hantle, zapisz w OHP 45 kg × 6 i wróć do ławki. Popraw pierwszą serię na 81,25 kg × 8. Sprawdź, czy kolejna seria ławki ma numer 3, poprzednie wyniki zachowały kolejność i nie powstały duplikaty. Uruchom aplikację ponownie, sprawdź zapis, rozpocznij nową sesję i odszukaj poprzednią w historii.
+Using only the buttons, record on the bench 80 kg × 8, correcting the detected 7 to 8. Then record 76.25 kg × 9. Skip the busy dumbbells, record in OHP 45 kg × 6, and return to the bench. Correct the first set to 81.25 kg × 8. Check that the next bench set has number 3, the previous results kept their order, and no duplicates were created. Restart the app, check the save, start a new session, and find the previous one in history.
