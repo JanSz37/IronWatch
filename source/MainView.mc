@@ -36,6 +36,7 @@ class MainView extends WatchUi.View {
     }
 
     function tick() as Void {
+        _nav.tick();
         WatchUi.requestUpdate();
     }
 

@@ -14,9 +14,9 @@ class IronWatchApp extends Application.AppBase {
         var problem = Plan.problem(plan);
         if (problem != null) { return [new PlanErrorView(problem)]; }
         var workout = new Workout(plan, Time.now().value());
-        Import.run(Application.loadResource(Rez.JsonData.History) as Dictionary, workout);
         var nav = new Navigator(workout);
         nav.openHome();
+        nav.importer = new Import(Application.loadResource(Rez.JsonData.History) as Dictionary, workout);
         _nav = nav;
         var touch = new Touch(nav);
         return [new MainView(nav, touch), new MainDelegate(nav, touch)];

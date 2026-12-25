@@ -115,7 +115,7 @@ Get the Unix time of a date with `date -d "2027-01-15 18:00" +%s`.
 
 Rules:
 
-- The import runs when the app starts.
+- The import runs after the app starts, one session per second. Wait on the sessions list until all of them appear.
 - **Each item is imported once.** Editing an imported session in the file does nothing. A session you delete on the watch does not come back.
 - A session is skipped, without a message, if its plan or an exercise is unknown, a weight is invalid, or it has no sets. It is tried again at the next start.
 - Weights follow the same rule as `startKg`: 0 to 998.75 in steps of 0.25.

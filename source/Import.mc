@@ -2,29 +2,50 @@ import Toybox.Application;
 import Toybox.Lang;
 
 //! Adds sessions from history.json to the watch, each only once, and removes the listed ones.
+//! It works in small steps, because the watch stops an app that is busy for too long.
 //! A set is [kg, reps] or [kg, right, left]. Set times are unknown, so all equal the session start.
-module Import {
-    //! Returns false when any session could not be read or saved.
-    function run(raw as Dictionary, workout as Workout) as Boolean {
+class Import {
+    //! False when any session could not be read or saved.
+    var isComplete as Boolean = true;
+    private var _workout as Workout;
+    private var _remove as Array<Number>;
+    private var _sessions as Array<Dictionary>;
+    private var _done as Array<Number>;
+
+    function initialize(raw as Dictionary, workout as Workout) {
+        _workout = workout;
+        _remove = raw.hasKey("remove") ? raw["remove"] as Array<Number> : [] as Array<Number>;
+        _sessions = raw.hasKey("sessions") ? raw["sessions"] as Array<Dictionary> : [] as Array<Dictionary>;
         var done = Application.Storage.getValue("imported") as Array<Number>?;
-        if (done == null) { done = [] as Array<Number>; }
-        var remove = raw.hasKey("remove") ? raw["remove"] as Array<Number> : [] as Array<Number>;
-        for (var i = 0; i < remove.size(); i++) { workout.deleteSession(remove[i]); }
-        var sessions = raw.hasKey("sessions") ? raw["sessions"] as Array<Dictionary> : [] as Array<Dictionary>;
-        var isComplete = true;
-        for (var i = 0; i < sessions.size(); i++) {
-            var id = sessions[i]["startedAt"] as Number;
-            if (done.indexOf(id) >= 0) { continue; }
-            var s = build(sessions[i], workout.plans);
-            if (s == null || !Store.save(s, id) || !Store.saveIds(insert(Store.ids(), id))) {
-                isComplete = false;
-                continue;
-            }
-            done.add(id);
-            Store.put("imported", done as Application.Storage.ValueType);
-            workout.journal.add("IMPORT;" + id + ";" + s.name + ";" + s.sets.size());
+        _done = done == null ? [] as Array<Number> : done;
+    }
+
+    //! Removes or adds one session. Returns false when there was nothing left to do.
+    function step() as Boolean {
+        while (_remove.size() > 0) {
+            var id = _remove[0];
+            _remove = _remove.slice(1, null);
+            if (_workout.deleteSession(id)) { return true; }
         }
-        return isComplete;
+        while (_sessions.size() > 0) {
+            var raw = _sessions[0];
+            _sessions = _sessions.slice(1, null);
+            if (_done.indexOf(raw["startedAt"] as Number) < 0) {
+                if (!add(raw)) { isComplete = false; }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function add(raw as Dictionary) as Boolean {
+        var id = raw["startedAt"] as Number;
+        var s = build(raw, _workout.plans);
+        if (s == null || !Store.save(s, id) || !Store.saveIds(insert(Store.ids(), id))) { return false; }
+        _done.add(id);
+        Store.put("imported", _done as Application.Storage.ValueType);
+        _workout.journal.add("IMPORT;" + id + ";" + s.name + ";" + s.sets.size());
+        return true;
     }
 
     //! Null when the plan, an exercise or a weight is unknown.
@@ -57,7 +78,7 @@ module Import {
     }
 
     //! Keeps the active session first and the rest from newest to oldest.
-    function insert(ids as Array<Number>, id as Number) as Array<Number> {
+    static function insert(ids as Array<Number>, id as Number) as Array<Number> {
         var at = 1;
         while (at < ids.size() && ids[at] > id) { at++; }
         var result = ids.slice(0, at);

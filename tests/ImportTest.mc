@@ -3,11 +3,21 @@ import Toybox.Lang;
 import Toybox.Test;
 
 (:test)
+module Steps {
+    //! Runs all steps at once. The app does one per second.
+    function runAll(raw as Dictionary, workout as Workout) as Boolean {
+        var importer = new Import(raw, workout);
+        while (importer.step()) { }
+        return importer.isComplete;
+    }
+}
+
+(:test)
 function bundledHistoryImportsCompletely(logger as Logger) as Boolean {
     Application.Storage.clearValues();
     var w = new Workout(Application.loadResource(Rez.JsonData.Plan) as Dictionary, Fixture.T0);
     var raw = Application.loadResource(Rez.JsonData.History) as Dictionary;
-    Test.assert(Import.run(raw, w));
+    Test.assert(Steps.runAll(raw, w));
     Test.assertEqual(Store.ids().size(), (raw["sessions"] as Array).size() + 1);
     return true;
 }
@@ -32,7 +42,7 @@ function historyIsImportedOnce(logger as Logger) as Boolean {
     Application.Storage.clearValues();
     var w = new Workout(plan, t);
     var activeId = w.active.id;
-    Test.assert(Import.run(raw, w));
+    Test.assert(Steps.runAll(raw, w));
     var ids = Store.ids();
     Test.assertEqual(ids.size(), 4);
     Test.assertEqual(ids[0], activeId);
@@ -50,7 +60,7 @@ function historyIsImportedOnce(logger as Logger) as Boolean {
     Test.assertEqual(upper.minutes(), 0);
 
     w = new Workout(plan, t + 100);                // restart
-    Test.assert(Import.run(raw, w));
+    Test.assert(Steps.runAll(raw, w));
     Test.assertEqual(Store.ids().toString(), ids.toString());
     Test.assertEqual(w.active.id, activeId);
     var nav = new Navigator(w);
@@ -65,22 +75,22 @@ function listedSessionsAreRemovedOnce(logger as Logger) as Boolean {
     TwoPlans.add(nav, 320, 8, t);
     var id = nav.workout.active.id;
     var raw = { "remove" => [id, 123], "sessions" => [] } as Dictionary;
-    Import.run(raw, nav.workout);                  // never the active one
+    Steps.runAll(raw, nav.workout);                  // never the active one
     Test.assertEqual(nav.workout.active.id, id);
     Test.assertEqual(nav.workout.active.sets.size(), 1);
     TwoPlans.finish(nav, t + 100);
-    Import.run(raw, nav.workout);
+    Steps.runAll(raw, nav.workout);
     Test.assertEqual(Store.ids().size(), 1);
     Test.assert(Store.load(id) == null);
 
     var past = { "sessions" => [{ "startedAt" => 5000, "plan" => "Upper", "exercises" => [{ "id" => "bench", "sets" => [[75, 5]] }] }] };
-    Test.assert(Import.run(past as Dictionary, nav.workout));
+    Test.assert(Steps.runAll(past as Dictionary, nav.workout));
     Test.assertEqual(Store.ids().size(), 2);
     past.put("remove", [5000]);                    // imported sessions can be removed too, and stay away
-    Import.run(past as Dictionary, nav.workout);
-    Import.run(past as Dictionary, nav.workout);
+    Steps.runAll(past as Dictionary, nav.workout);
+    Steps.runAll(past as Dictionary, nav.workout);
     Test.assertEqual(Store.ids().size(), 1);
-    Test.assert(Import.run({} as Dictionary, nav.workout));
+    Test.assert(Steps.runAll({} as Dictionary, nav.workout));
     return true;
 }
 
@@ -122,7 +132,29 @@ function importKeepsOrderAndRejectsMistakes(logger as Logger) as Boolean {
     Test.assertEqual(Import.insert([50] as Array<Number>, 60).toString(), [50, 60].toString());
     var w = Fixture.clean();
     var bad = { "sessions" => [{ "startedAt" => 5, "plan" => "Push A", "exercises" => [{ "id" => "brak", "sets" => [[10, 5]] }] }] };
-    Test.assert(!Import.run(bad as Dictionary, w));
+    Test.assert(!Steps.runAll(bad as Dictionary, w));
     Test.assertEqual(Store.ids().size(), 1);
+    return true;
+}
+
+(:test)
+function importWorksInTheBackground(logger as Logger) as Boolean {
+    var t = Fixture.T0;
+    var nav = TwoPlans.clean();
+    TwoPlans.add(nav, 320, 8, t);
+    TwoPlans.finish(nav, t + 100);
+    Buttons.press(nav, "-", t + 110);              // the recorded session is selected
+    var row = Buttons.selected(nav);
+    var sets = [{ "id" => "bench", "sets" => [[75, 5]] }];
+    nav.importer = new Import({ "sessions" => [
+        { "startedAt" => t - 2000, "plan" => "Upper", "exercises" => sets },
+        { "startedAt" => t + 50, "plan" => "Upper", "exercises" => sets }] } as Dictionary, nav.workout);
+    nav.tick();
+    Test.assertEqual(Store.ids().size(), 3);       // one per call
+    nav.tick();
+    Test.assertEqual(Store.ids().size(), 4);
+    Test.assertEqual(Buttons.selected(nav), row);  // the selection does not jump
+    nav.tick();
+    Test.assert(nav.importer == null);
     return true;
 }

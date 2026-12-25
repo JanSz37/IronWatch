@@ -69,6 +69,8 @@ class Navigator {
     var overlay as Overlay? = null;
     var message as String? = null;
     var exitRequested as Boolean = false;
+    //! Set while sessions from history.json are being added.
+    var importer as Import? = null;
     var feedback as Feedback = NONE;
     //! True when weight changes by 0.25 kg instead of 1 kg.
     var fine as Boolean = false;
@@ -145,6 +147,22 @@ class Navigator {
         if (o != null) { return o.level != EDIT ? o.pos : (o.onWeight ? o.steps : o.currentReps()); }
         var d = workout.active.draft;
         return d != null ? d.currentReps() : workout.active.weights[workout.active.current];
+    }
+
+    //! Called every second. Adds one session at a time, so the watch stays responsive.
+    function tick() as Void {
+        var i = importer;
+        if (i == null || workout.mode() == LIVE) { return; }
+        if (!i.step()) { importer = null; return; }
+        motion.sync();
+        history.reset();
+        var o = overlay;
+        if (o == null || o.level != SESSIONS) { return; }
+        var entry = _sessionList[o.pos];
+        var id = entry > 0 ? _ids[entry] : 0;
+        openSessions(null);
+        var pos = _sessionList.indexOf(entry > 0 ? _ids.indexOf(id) : entry);
+        if (pos >= 0) { (overlay as Overlay).pos = pos; } // keeps the selected row
     }
 
     //! The first screen of the app.
