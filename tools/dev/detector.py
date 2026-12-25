@@ -4,14 +4,14 @@
   detector.py fetch   download only watch acceleration and labels (184 MB) and cut out the sets
   detector.py check   score the current settings; odd workouts were never used for tuning
 
-The settings below must match source/RepDetector.mc. Data stays in ~/.cache/ironlog-mmfit.
+The settings below must match source/RepDetector.mc. Data stays in ~/.cache/ironwatch-mmfit.
 """
 import array, ast, bisect, csv, glob, io, json, os, struct, sys, urllib.request, zipfile
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 URL = 'https://s3.eu-west-2.amazonaws.com/vradu.uk/mm-fit.zip'
-CACHE = os.path.expanduser('~/.cache/ironlog-mmfit')
+CACHE = os.path.expanduser('~/.cache/ironwatch-mmfit')
 SMOOTHING, BASELINE, THRESHOLD, PEAK_DECAY = 0.25, 0.04, 0.25, 0.995
 MIN_PEAK, MIN_MOVEMENT, MIN_HALF, WEAK_END, WEAK_INNER = 40, 40, 6, 0.6, 0.35
 D = 0.7071

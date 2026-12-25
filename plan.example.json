@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "watchHand": "left",
+  "plans": [
+    {
+      "name": "Push",
+      "exercises": [
+        { "id": "bench-press", "name": "Bench press", "startKg": 40 },
+        { "id": "overhead-press", "name": "Overhead press", "startKg": 27.5 },
+        { "id": "one-arm-pushdown", "name": "One-arm pushdown", "startKg": 11.25, "oneHanded": true },
+        { "id": "lateral-raise", "name": "Lateral raise" }
+      ],
+      "extra": [
+        { "id": "dumbbell-press", "name": "Dumbbell press", "insteadOf": "bench-press" },
+        { "id": "dips", "name": "Dips" }
+      ]
+    },
+    {
+      "name": "Pull",
+      "exercises": [
+        { "id": "lat-pulldown", "name": "Lat pulldown", "startKg": 45 },
+        { "id": "cable-row", "name": "Cable row", "startKg": 41.25 },
+        { "id": "one-arm-row", "name": "One-arm row", "oneHanded": true },
+        { "id": "biceps-curl", "name": "Biceps curl" }
+      ],
+      "extra": [
+        { "id": "pull-up", "name": "Pull-up", "insteadOf": "lat-pulldown" }
+      ]
+    }
+  ]
+}

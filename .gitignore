@@ -1,3 +1,8 @@
+# Your own plan, training history and watch settings
+plan.json
+history.json
+local.env
+
 # Build output
 bin/
 

@@ -4,7 +4,7 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.WatchUi;
 
-class IronLogApp extends Application.AppBase {
+class IronWatchApp extends Application.AppBase {
     private var _nav as Navigator?;
 
     function initialize() { AppBase.initialize(); }

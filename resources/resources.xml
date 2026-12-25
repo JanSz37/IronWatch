@@ -1,6 +1,6 @@
 <resources>
-  <strings><string id="AppName">IronLog</string></strings>
-  <drawables><bitmap id="LauncherIcon" filename="launcher_icon.png"/></drawables>
+  <strings><string id="AppName">IronWatch</string></strings>
+  <drawables><bitmap id="LauncherIcon" filename="launcher_icon.svg"/></drawables>
   <jsonData id="Plan" filename="../plan.json"/>
   <jsonData id="History" filename="../history.json"/>
 </resources>

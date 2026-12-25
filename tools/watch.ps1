@@ -1,12 +1,14 @@
-# Usage: watch.ps1 install <prg> | logs <folder> | backup <folder>
-# Talks to the watch over USB (MTP). Only touches IronLog files.
-param([string]$mode, [string]$path)
+# Usage: watch.ps1 install <prg> <name> | logs <folder> <name> | backup <folder> <name>
+# Talks to the watch over USB (MTP). Only touches files of the app named <name> on the watch.
+param([string]$mode, [string]$path, [string]$name)
 $ErrorActionPreference = 'Stop'
+if (!$name) { throw 'Missing app name.' }
+$pattern = [regex]::Escape($name)
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $shell = New-Object -ComObject Shell.Application
 function Child($folder, $name) { $folder.Items() | Where-Object { $_.Name -ieq $name } | Select-Object -First 1 }
 # Explorer may hide extensions, so files are matched by base name.
-function IronLogFiles($folder) { $folder.Items() | Where-Object { !$_.IsFolder -and $_.Name -match '^IronLog(\.|$)' } }
+function AppFiles($folder) { $folder.Items() | Where-Object { !$_.IsFolder -and $_.Name -match "^$pattern(\.|$)" } }
 function WaitFor($what, $test) {
     for ($i = 0; $i -lt 60; $i++) { if (& $test) { return }; Start-Sleep -Milliseconds 500 }
     throw "Timeout: $what"
@@ -18,24 +20,24 @@ function Apps() { (Child (Child ($watch.GetFolder.Items() | Select-Object -First
 function Logs() { (Child (Apps) 'LOGS').GetFolder }
 
 if ($mode -eq 'install') {
-    if (!(IronLogFiles (Logs))) {
-        $log = Join-Path $env:TEMP 'IronLog.TXT'
-        [IO.File]::WriteAllText($log, "IronLog`r`n")
+    if (!(AppFiles (Logs))) {
+        $log = Join-Path $env:TEMP "$name.TXT"
+        [IO.File]::WriteAllText($log, "$name`r`n")
         (Logs).CopyHere($log, 20)
-        WaitFor 'log file' { IronLogFiles (Logs) }
+        WaitFor 'log file' { AppFiles (Logs) }
         Remove-Item $log
-        'Created LOGS/IronLog.TXT'
+        "Created LOGS/$name.TXT"
     }
     $size = (Get-Item $path).Length
     (Apps).CopyHere($path, 20)
-    WaitFor 'app copy' { IronLogFiles (Apps) | Where-Object { $_.ExtendedProperty('Size') -eq $size } }
-    "Installed IronLog.prg, $size bytes"
+    WaitFor 'app copy' { AppFiles (Apps) | Where-Object { $_.ExtendedProperty('Size') -eq $size } }
+    "Installed $name.prg, $size bytes"
 } elseif ($mode -eq 'logs' -or $mode -eq 'backup') {
     $source = if ($mode -eq 'logs') { Logs } else { (Child (Apps) 'DATA').GetFolder }
-    $files = @($source.Items() | Where-Object { !$_.IsFolder -and $_.Name -match '^(IronLog|CIQ_LOG)' })
+    $files = @($source.Items() | Where-Object { !$_.IsFolder -and $_.Name -match "^($pattern|CIQ_LOG)" })
     $target = $shell.NameSpace($path)
     foreach ($f in $files) { $target.CopyHere($f, 20) }
     WaitFor 'log copy' { (Get-ChildItem $path).Count -ge $files.Count }
     Start-Sleep 1
     Get-ChildItem $path | ForEach-Object { "$($_.Name) $($_.Length) bytes" }
-} else { throw 'Usage: watch.ps1 install <prg> | logs <folder> | backup <folder>' }
+} else { throw 'Usage: watch.ps1 install <prg> <name> | logs <folder> <name> | backup <folder> <name>' }
