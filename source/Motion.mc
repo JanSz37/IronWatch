@@ -24,12 +24,7 @@ class Motion {
 
     //! Call after every action. Starts and stops the sensor together with the set.
     function sync() as Void {
-        var lines = _workout.journal;
-        for (var i = 0; i < lines.size(); i++) {
-            var isSet = lines[i].find("SET;") == 0;
-            System.println(lines[i] + (isSet && diagnostics ? ";" + cycles() : ""));
-        }
-        _workout.journal = [] as Array<String>;
+        writeLog();
         var isLive = _workout.mode() == LIVE;
         if (isLive && !running) {
             if (_workout.canDetect()) { start(); }
@@ -37,6 +32,15 @@ class Motion {
             else if ((_workout.active.draft as WorkSet).hand != LEFT) { _detector = new RepDetector(); }
         }
         if (!isLive && running) { stop(); }
+    }
+
+    function writeLog() as Void {
+        var lines = _workout.journal;
+        for (var i = 0; i < lines.size(); i++) {
+            var isSet = lines[i].find("SET;") == 0;
+            System.println(lines[i] + (isSet && diagnostics ? ";" + cycles() : ""));
+        }
+        _workout.journal = [] as Array<String>;
     }
 
     private function start() as Void {

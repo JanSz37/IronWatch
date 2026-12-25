@@ -16,6 +16,7 @@ class IronWatchApp extends Application.AppBase {
         var workout = new Workout(plan, Time.now().value());
         var nav = new Navigator(workout);
         nav.openHome();
+        nav.recording = new Recording(workout);
         nav.importer = new Import(Application.loadResource(Rez.JsonData.History) as Dictionary, workout);
         _nav = nav;
         var touch = new Touch(nav);
@@ -26,7 +27,11 @@ class IronWatchApp extends Application.AppBase {
         var nav = _nav;
         if (nav == null) { return; }
         nav.motion.stop();
-        nav.workout.save(Time.now().value());
+        var now = Time.now().value();
+        nav.workout.save(now); // training data first, it matters more than the activity
+        var recording = nav.recording;
+        if (recording != null) { recording.finish(now); }
+        nav.motion.writeLog();
     }
 }
 

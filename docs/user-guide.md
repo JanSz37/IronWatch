@@ -44,7 +44,7 @@ BACK on this list returns to the open session. With no open session, BACK closes
 
 **New session.** Select `+ New session`. On `NEW SESSION` pick a plan, or `Back`. The app preselects the plan after your last one, so plans take turns. If another session is open, it is moved to history first.
 
-**A session stays open until you finish it** or start a new one. Closing the app does not end it, not even overnight.
+**A session stays open until you finish it** or start a new one. Closing the app does not end it, not even overnight. The [Garmin activity](data.md#garmin-activity) is saved when you close the app.
 
 **A session without sets is not kept.**
 

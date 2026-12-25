@@ -15,7 +15,8 @@ IronWatch is a strength-training app for the Garmin fēnix 7X Pro, written in Mo
 - Rest timer, session summary, editing and deleting.
 - Full button control. Touch works too.
 - Every saved set is also written to a log file that you can copy to your computer.
-- Everything stays on the watch. The app has no network access.
+- The workout is saved as a strength activity, with heart rate and calories measured by the watch, and syncs to Garmin Connect like any other.
+- The app itself has no network access. Your sets stay on the watch.
 
 ## Status
 

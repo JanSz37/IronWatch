@@ -71,6 +71,8 @@ class Navigator {
     var exitRequested as Boolean = false;
     //! Set while sessions from history.json are being added.
     var importer as Import? = null;
+    //! Null in tests that do not need a real activity.
+    var recording as Recording? = null;
     var feedback as Feedback = NONE;
     //! True when weight changes by 0.25 kg instead of 1 kg.
     var fine as Boolean = false;
@@ -110,6 +112,8 @@ class Navigator {
         }
         if (workout.mode() != before) { feedback = ACTION; }
         if (!isWeight()) { fine = false; }
+        var r = recording;
+        if (r != null) { r.sync(now); }
         motion.sync();
         if (workout.saveFailed) { message = NO_SPACE; }
     }
@@ -149,8 +153,10 @@ class Navigator {
         return d != null ? d.currentReps() : workout.active.weights[workout.active.current];
     }
 
-    //! Called every second. Adds one session at a time, so the watch stays responsive.
+    //! Called every second. Imports one session at a time, so the watch stays responsive.
     function tick() as Void {
+        var r = recording;
+        if (r != null) { r.sync(Time.now().value()); }
         var i = importer;
         if (i == null || workout.mode() == LIVE) { return; }
         if (!i.step()) { importer = null; return; }
