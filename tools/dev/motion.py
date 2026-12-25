@@ -129,6 +129,8 @@ def main():
                 now = count(at_25_hz(samples, start, end))
                 errors.append(now - int(reps))
                 print(f'{datetime.fromtimestamp(start):%d %b %H:%M}  {exercise:24} real {reps:>3}  watch {detected:>4}  detector {now:>3}')
+    if not errors:
+        print('No sets to check yet. Turn on "Motion log", train, then run this again.')
     if errors:
         print(f'{len(errors)} sets: exact {sum(e == 0 for e in errors)}, within 1 {sum(abs(e) <= 1 for e in errors)}, bias {sum(errors) / len(errors):+.1f}')
 
