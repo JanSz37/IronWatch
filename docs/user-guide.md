@@ -105,12 +105,12 @@ BACK returns to the current exercise.
 
 You can add exercises on your phone, without a computer. The phone must be connected to the watch and online. This feature has not been confirmed on a real watch yet.
 
-1. Select `My exercises` on `SESSIONS`, or `+ Add on phone` on `WHAT NEXT?`. The watch shows which phone app will open the page: `Connect IQ` or `Garmin Connect`. Open that app.
+1. Select `My exercises` on `SESSIONS`, or `+ Add on phone` on `WHAT NEXT?`. Open the Garmin Connect app on the phone.
 2. Tap the notification on the phone. A page with your exercises opens.
 3. Add, edit or delete exercises. Each one belongs to a plan. It can replace one of the usual exercises, like `insteadOf` in a [plan](plans.md#extra-and-insteadof).
 4. Tap **Send to watch**. The watch shows the number of your exercises.
 
-If no notification comes, select the row again: every other try goes through the other app. On iPhones the request often gets lost; restarting the phone and the watch usually helps.
+If no notification comes, select the row again. If that does not help, restart the phone and the watch.
 
 - New exercises join the open session at once. Edits and deletions apply from the next session.
 - Saved sets stay when you delete an exercise.

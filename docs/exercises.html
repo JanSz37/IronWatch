@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>IronWatch exercises</title>
-<!-- Opened by the watch through the Connect IQ app. It has no server: the list comes in the address and goes
-     back to the watch in the address of RESULT. The text format is described in source/Custom.mc. -->
+<!-- Opened by the watch through the Garmin Connect app. It has no server: the list comes in the address and goes
+     back to the watch in an address the app waits for. The text format is described in source/Custom.mc. -->
 <style>
 :root { color-scheme: dark }
 * { box-sizing: border-box }
@@ -56,9 +56,12 @@ footer button { display: block; width: 100%; max-width: 528px; margin: 0 auto }
 
 <script>
 'use strict';
-const RESULT = 'connectiq://oauth?c=', MAX_ITEMS = 40, MAX_KG = 998.75;
+const MAX_ITEMS = 40, MAX_KG = 998.75;
 const $ = id => document.getElementById(id);
 const input = new URLSearchParams(location.search);
+// The watch chooses the return address, but only from this list: a link must not send the exercises anywhere else.
+const RETURNS = ['https://localhost', 'http://localhost', new URL('sent.html', location.href).href];
+const RESULT = RETURNS.includes(input.get('r')) ? input.get('r') : RETURNS[0];
 const parts = (text, mark) => text ? text.split(mark) : [];
 // Letters outside plain ASCII travel as ^ and four hex digits.
 const plain = name => name.replace(/[^ -~]|[|~^]/g, c => '^' + c.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -157,7 +160,7 @@ $('form').onsubmit = event => {
 };
 $('send').onclick = () => {
   if ($('name').value.trim() && !confirm('The exercise in the form is not added yet. Send without it?')) return;
-  location.href = RESULT + encodeURIComponent(encode() || '-'); // an empty value could get lost on the way
+  location.href = RESULT + '?c=' + encodeURIComponent(encode() || '-'); // an empty value could get lost on the way
 };
 
 const opened = plans.length > 0;
