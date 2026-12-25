@@ -63,7 +63,7 @@ function logLineHasReadingAndResult(logger as Logger) as Boolean {
     Test.assertEqual(nav.workout.journal.size(), 2);
     Test.assertEqual(nav.workout.journal[0], "SET;" + t + ";1;bench;80.00;6;7;" + t + ";" + (t + 12));
     Test.assertEqual(nav.workout.journal[1], "EDIT;" + t + ";1;81.25;8");
-    Test.assert(nav.motion.cycles().length() > 40);
+    Test.assert(nav.motion.strength() > 100);
     nav.motion.sync();
     Test.assertEqual(nav.workout.journal.size(), 0);
     return true;

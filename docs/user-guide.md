@@ -163,7 +163,7 @@ For older sessions you also find `Summary` in the exercise list.
 
 `SESSIONS` → `Diagnostics` opens `READING / RESULT`.
 
-- `Motion log`: `ON` or `OFF`. When on, [log](data.md#movement-data) lines get movement data, and the bottom of the screen can show movement strength in mG during a set.
+- `Motion log`: `ON` or `OFF`. When on, the next activity also stores [raw wrist movement](data.md#movement-data), and the bottom of the screen can show movement strength in mG during a set.
 - `Exact`: `8 of 10` means the counter matched your result in 8 of 10 sets.
 - One row per set of the open session, newest first: the watch's reading and your result. `--` means no reading.
 

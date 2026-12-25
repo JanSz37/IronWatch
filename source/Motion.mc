@@ -26,19 +26,14 @@ class Motion {
     function sync() as Void {
         writeLog();
         var isLive = _workout.mode() == LIVE;
-        if (isLive && !running) {
-            if (_workout.canDetect()) { start(); }
-            // A new set without a reading must not log the movement of the previous one.
-            else if ((_workout.active.draft as WorkSet).hand != LEFT) { _detector = new RepDetector(); }
-        }
+        if (isLive && !running && _workout.canDetect()) { start(); }
         if (!isLive && running) { stop(); }
     }
 
     function writeLog() as Void {
         var lines = _workout.journal;
         for (var i = 0; i < lines.size(); i++) {
-            var isSet = lines[i].find("SET;") == 0;
-            System.println(lines[i] + (isSet && diagnostics ? ";" + cycles() : ""));
+            System.println(lines[i]);
         }
         _workout.journal = [] as Array<String>;
     }
@@ -78,15 +73,5 @@ class Motion {
     function strength() as Number {
         var peaks = _detector.halfCycles()[1];
         return peaks.size() == 0 ? 0 : peaks[peaks.size() - 1].toNumber();
-    }
-
-    //! Start sample and peak in mG of every counted half cycle, for tuning the detector.
-    function cycles() as String {
-        var found = _detector.halfCycles();
-        var line = "";
-        for (var i = 0; i < found[0].size(); i++) {
-            line += (i == 0 ? "" : ",") + found[0][i] + ":" + found[1][i].toNumber();
-        }
-        return line;
     }
 }

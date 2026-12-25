@@ -140,18 +140,3 @@ function planCanStartOneHanded(logger as Logger) as Boolean {
     Test.assert(Plan.problem(raw) != null);
     return true;
 }
-
-(:test)
-function skippedReadingLogsNoOldMovement(logger as Logger) as Boolean {
-    var t = Fixture.T0;
-    var nav = new Navigator(Fixture.clean());
-    nav.workout.startSet(t);
-    Wave.feed(nav.motion, 6, 2.0, 600);
-    nav.workout.finishSet(t + 12);
-    nav.workout.saveSet(t + 15);
-    Test.assert(nav.motion.cycles().length() > 0);
-    OneHand.enable(nav, t + 20);
-    Buttons.press(nav, "G", t + 30);               // the hand without the watch
-    Test.assertEqual(nav.motion.cycles(), "");
-    return true;
-}

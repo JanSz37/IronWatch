@@ -113,7 +113,10 @@ class Navigator {
         if (workout.mode() != before) { feedback = ACTION; }
         if (!isWeight()) { fine = false; }
         var r = recording;
-        if (r != null) { r.sync(now); }
+        if (r != null) {
+            r.withMotion = motion.diagnostics;
+            r.sync(now);
+        }
         motion.sync();
         if (workout.saveFailed) { message = NO_SPACE; }
     }

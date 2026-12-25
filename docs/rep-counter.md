@@ -50,4 +50,10 @@ tools/dev/detector.py check    # prints scores for the current settings
 
 The settings at the top of the script must match `source/RepDetector.mc`. Change both together.
 
-On your own lifts, use the `Exact` count and the movement data in the [log](data.md#movement-data).
+## On your own sets
+
+1. Turn on `Motion log` before the workout.
+2. After every set, correct the reps to the real number.
+3. Connect the watch and run `./run.sh motion`.
+
+It prints the real reps, the watch's count and the count with the settings in `detector.py` for every set, then a summary. One-handed sets are listed but not scored. To check files you already copied, run `tools/dev/motion.py motion/<date_time>`.

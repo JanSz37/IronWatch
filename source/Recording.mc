@@ -2,11 +2,14 @@ import Toybox.Activity;
 import Toybox.ActivityRecording;
 import Toybox.Lang;
 import Toybox.Sensor;
+import Toybox.SensorLogging;
 
 //! Records the workout as a Garmin strength activity. The watch measures heart rate and calories itself.
 class Recording {
     //! Shorter recordings are dropped, so trying the app leaves no activities behind.
     const MIN_SECONDS = 120;
+    //! Adds raw wrist movement to the activity file, for tuning the rep detector.
+    var withMotion as Boolean = false;
 
     private var _workout as Workout;
     private var _session as ActivityRecording.Session? = null;
@@ -31,11 +34,15 @@ class Recording {
     private function start(now as Number) as Void {
         try {
             Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
-            var session = ActivityRecording.createSession({
+            var options = {
                 :name => _workout.active.name,
                 :sport => Activity.SPORT_TRAINING,
                 :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
-            });
+            };
+            if (withMotion) {
+                options.put(:sensorLogger, new SensorLogging.SensorLogger({ :accelerometer => { :enabled => true } }));
+            }
+            var session = ActivityRecording.createSession(options);
             if (!session.start()) {
                 session.discard();
                 fail();
@@ -53,7 +60,7 @@ class Recording {
     private function fail() as Void {
         if (_failedId == _workout.active.id) { return; }
         _failedId = _workout.active.id;
-        _workout.journal.add("ACTIVITY;" + _failedId + ";0;null;error");
+        _workout.journal.add("ACTIVITY;" + _failedId + ";0;0;null;error");
     }
 
     //! Also called when the app closes, so a workout left open still reaches Garmin Connect.
@@ -67,7 +74,7 @@ class Recording {
         session.stop();
         var result = seconds < MIN_SECONDS ? (session.discard() ? "discarded" : "error") : (session.save() ? "saved" : "error");
         Sensor.setEnabledSensors([] as Array<Sensor.SensorType>);
-        _workout.journal.add(Lang.format("ACTIVITY;$1$;$2$;$3$;$4$",
-            [_sessionId, seconds, calories == null ? "null" : calories, result]));
+        _workout.journal.add(Lang.format("ACTIVITY;$1$;$2$;$3$;$4$;$5$",
+            [_sessionId, _startedAt, seconds, calories == null ? "null" : calories, result]));
     }
 }

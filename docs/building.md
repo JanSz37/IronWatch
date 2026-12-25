@@ -76,10 +76,11 @@ WATCH_NAME=IronWatch
 | `./run.sh install` | Builds, copies logs and app data from the watch, then copies the app to the watch. Creates the log file if needed. |
 | `./run.sh logs` | Builds, then copies logs from the watch to `./logs/<date_time>/` |
 | `./run.sh backup` | Builds, then copies the encrypted app data to `./backup/<date_time>/` |
+| `./run.sh motion` | Copies recorded wrist movement and checks the rep counter on it, see [rep counter](rep-counter.md#on-your-own-sets) |
 
 `app` and `test` start the simulator if it is not running.
 
-For `install`, `logs` and `backup`, connect the watch by USB and unlock it.
+For `install`, `logs`, `backup` and `motion`, connect the watch by USB and unlock it.
 
 The tests delete app storage, so they are built with their own app id and do not touch your sessions. The suite takes about a minute, because one test fills the simulator storage. It is not stuck. The result is also saved in `bin/test.log`.
 

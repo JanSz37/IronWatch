@@ -93,7 +93,7 @@ class MainView extends WatchUi.View {
         var message = _nav.message;
         if (message != null) { text(dc, 224, message, 16, ORANGE, 140); }
         else if (mode == LIVE && _nav.previousResults().size() > 0) { text(dc, 224, _nav.previousResults()[0], 16, GREY, 140); }
-        else if (mode == LIVE && _nav.motion.diagnostics) { text(dc, 224, _nav.motion.strength() + " mG", 16, GREY, 130); }
+        else if (mode == LIVE && _nav.motion.diagnostics && _nav.motion.running) { text(dc, 224, _nav.motion.strength() + " mG", 16, GREY, 130); }
         else if (rest != null) { text(dc, 228, "Rest " + Format.clock(rest), 16, GREY, 130); }
     }
 

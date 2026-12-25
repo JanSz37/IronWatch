@@ -16,7 +16,7 @@ Copy it to your computer:
 ./run.sh logs      # saves into ./logs/<date_time>/
 ```
 
-Or copy the file over USB by hand. The log is small: 5 KB on watches below API level 6.0, 64 KB on newer ones, according to the SDK release notes. That is about two workouts, or less than one with `Motion log` on. Copy it after every workout.
+Or copy the file over USB by hand. The log is small: 5 KB on watches below API level 6.0, 64 KB on newer ones, according to the SDK release notes. That is about two workouts. Copy it after every workout.
 
 ### Line types
 
@@ -29,7 +29,7 @@ Fields are separated by `;`. Times are Unix time in seconds. A session id is a n
 | `SET;session;order;exercise;kg;detected;reps;start;end` | A set is saved |
 | `EDIT;session;order;kg;reps` | A saved set is edited |
 | `DELETE;session` | A session is deleted |
-| `ACTIVITY;session;seconds;kcal;result` | A Garmin activity ends. `result` is `saved`, `discarded` or `error`. |
+| `ACTIVITY;session;start;seconds;kcal;result` | A Garmin activity ends. `result` is `saved`, `discarded` or `error`. |
 | `IMPORT;session;plan;sets` | A session is imported from `history.json` |
 
 | Field | Meaning |
@@ -61,13 +61,15 @@ The times cover the whole set, both hands.
 
 ### Movement data
 
-With `Motion log` on ([diagnostics](user-guide.md#diagnostics)), each `SET` line gets one more field:
+With `Motion log` on ([diagnostics](user-guide.md#diagnostics)), the app adds raw wrist movement to the activity file, 25 samples per second. The setting applies to the next activity that starts. The file gets larger, and it syncs to Garmin Connect like the rest of the activity.
 
-```
-...;start;end;12:180,31:210,49:195
+```sh
+./run.sh motion    # copies the activity files into ./motion/<date_time>/ and checks the rep counter
 ```
 
-Each `a:b` pair is one counted half swing: `a` is its starting sample (25 samples per second from the start of the recording), `b` its peak strength in mG. A rep is about two pairs. For a one-handed set, it describes only the hand with the watch.
+Only activities listed in the log are copied. See [rep counter](rep-counter.md#on-your-own-sets).
+
+### Reading the log
 
 Use the last `EDIT` line for a set to get its final values. Remove sessions that have a `DELETE` line.
 

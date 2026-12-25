@@ -9,6 +9,7 @@ bin/
 # Copied from the watch by run.sh
 logs/
 backup/
+motion/
 
 # Signing keys never belong here
 *.der
