@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>IronWatch report</title>
-<!-- Opened by the watch through the Garmin Connect app. It has no server and keeps nothing: the workout comes in
+<!-- Opened by the watch, in the default browser of the phone. It has no server and keeps nothing: the workout comes in
      the address. The format is described in source/Report.mc. -->
 <style>
 :root { color-scheme: dark }
@@ -28,11 +28,19 @@ footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(
 button { display: block; width: 100%; max-width: 528px; min-height: 48px; margin: 0 auto; border: 0; border-radius: 24px; background: #ff5500; color: #000; font: inherit; font-weight: 600 }
 :focus-visible { outline: 3px solid #aaff55; outline-offset: 2px }
 [hidden] { display: none !important }
+@media print {
+  :root { color-scheme: light }
+  body { padding: 0; background: #fff; color: #000 }
+  p, dt, th, td:last-child, tr:last-child td { color: #555 }
+  .better { color: #2a6a00 }
+  section { break-inside: avoid; border-color: #ccc }
+  footer { display: none }
+}
 </style>
 
 <main id="app" hidden></main>
 <p id="help" hidden>Open this page from the watch: finish a workout in IronWatch, then press START on its summary.</p>
-<footer id="footer" hidden><button id="done">Done</button></footer>
+<footer id="footer" hidden><button id="save">Save as PDF or print</button></footer>
 
 <script>
 'use strict';
@@ -117,6 +125,7 @@ function build() {
     const change = total - number(input.get('v'));
     parts.push(make('p', 'Volume: ' + signed(change) + ' kg since ' + day(number(input.get('w'))), change > 0 ? 'better' : ''));
   }
+  document.title = 'IronWatch ' + decode(input.get('p')) + ' ' + date; // the name of a saved file
   $('app').append(...parts, ...cards.map(c => c.section));
 }
 
@@ -127,6 +136,5 @@ if (input.has('x')) {
 }
 $('app').hidden = $('footer').hidden = !opened;
 $('help').hidden = opened;
-// Garmin Connect closes the page when it reaches sent.html.
-$('done').onclick = () => { location.href = 'sent.html?r=1'; };
+$('save').onclick = () => print();
 </script>

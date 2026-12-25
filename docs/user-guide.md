@@ -172,9 +172,9 @@ Press **`START: finish`** on page 1 to close the session. `Workout saved` appear
 
 ### Report on the phone
 
-After `Workout saved`, or on the `Summary` of an older session, press **`START: phone report`** on page 1. Open the Garmin Connect app and tap the notification. The page shows every set next to the last time you did the exercise, and the change of the best set. Tap **Done** to close it.
+After `Workout saved`, or on the `Summary` of an older session, press **`START: phone report`** on page 1. Tap the notification from Garmin Connect on the phone. The report opens in your browser and shows every set next to the last time you did the exercise, and the change of the best set. To keep it, tap **Save as PDF or print**, or share the page from the browser. The saved version is black on white.
 
-The report is not part of Garmin Connect and nothing is stored: open it from the watch whenever you need it. Plan and exercise names, sets, and times are part of the page address, so the server of the page, GitHub, can see them. Heart rate and calories are not sent.
+The report is not part of Garmin Connect and the page does not store it: open it from the watch whenever you need it. The address, with the workout in it, stays in your browser history. Plan and exercise names, sets, and times are part of the page address, so the server of the page, GitHub, can see them. Heart rate and calories are not sent.
 
 ## Deleting a session
 

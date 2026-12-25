@@ -31,7 +31,7 @@ Fields are separated by `;`. Times are Unix time in seconds. A session id is a n
 | `DELETE;session` | A session is deleted |
 | `ACTIVITY;session;start;seconds;kcal;result` | A Garmin activity ends. `result` is `saved`, `discarded` or `error`. |
 | `PHONE;page;result` | The phone was asked to open `exercises.html` or `report.html`. `result` is `sent` or `no phone`. |
-| `PHONE;code;result` | An answer from a phone page. `code` is a Garmin or HTTP code, `result` is `list` or `nothing`. The report always gives `nothing`. |
+| `PHONE;code;result` | An answer from a phone page. `code` is a Garmin or HTTP code, `result` is `list` or `nothing`. The report gives no answer. |
 | `IMPORT;session;plan;sets` | A session is imported from `history.json` |
 
 | Field | Meaning |
