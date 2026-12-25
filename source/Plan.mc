@@ -64,7 +64,7 @@ module Plan {
             var oneHanded = e["oneHanded"] as Object?;
             if (oneHanded != null && !(oneHanded instanceof Boolean)) { return name + ": oneHanded to true lub false."; }
             var insteadOf = e["insteadOf"] as Object?;
-            if (insteadOf != null && !isUsual(plan, insteadOf)) { return name + ": insteadOf wskazuje złe id."; }
+            if (insteadOf != null && (i < (plan["exercises"] as Array).size() || !isUsual(plan, insteadOf))) { return name + ": insteadOf wskazuje złe id."; }
             if (toSteps(e["startKg"] as Object?) == null) {
                 return name + ": ciężar 0-998,75 co 0,25 kg.";
             }

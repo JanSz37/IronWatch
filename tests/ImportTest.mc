@@ -3,31 +3,50 @@ import Toybox.Lang;
 import Toybox.Test;
 
 (:test)
-function bundledHistoryIsImportedOnce(logger as Logger) as Boolean {
-    var t = Fixture.T0;                            // later than the imported days
+function bundledHistoryImportsCompletely(logger as Logger) as Boolean {
     Application.Storage.clearValues();
-    var plan = Application.loadResource(Rez.JsonData.Plan) as Dictionary;
+    var w = new Workout(Application.loadResource(Rez.JsonData.Plan) as Dictionary, Fixture.T0);
     var raw = Application.loadResource(Rez.JsonData.History) as Dictionary;
+    Test.assert(Import.run(raw, w));
+    Test.assertEqual(Store.ids().size(), (raw["sessions"] as Array).size() + 1);
+    return true;
+}
+
+(:test)
+function historyIsImportedOnce(logger as Logger) as Boolean {
+    var t = Fixture.T0;                            // later than the imported days
+    var day = 1796799240;                          // 09.12
+    var plan = { "version" => 1, "plans" => [
+        { "name" => "Upper", "exercises" => [
+            { "id" => "bench", "name" => "Bench", "startKg" => 80 },
+            { "id" => "triceps", "name" => "Triceps", "oneHanded" => true }] },
+        { "name" => "Lower", "exercises" => [{ "id" => "squat", "name" => "Squat" }] }
+    ] } as Dictionary;
+    var raw = { "sessions" => [                    // not in date order
+        { "startedAt" => day + 86400, "plan" => "Upper", "exercises" => [{ "id" => "bench", "sets" => [[75, 5]] }] },
+        { "startedAt" => day + 2 * 86400, "plan" => "Upper", "exercises" => [
+            { "id" => "bench", "sets" => [[77.5, 6], [70, 8]] },
+            { "id" => "triceps", "sets" => [[22.5, 4, 5], [20, 7, 9]] }] },
+        { "startedAt" => day, "plan" => "Lower", "exercises" => [{ "id" => "squat", "sets" => [[100, 6], [90, 5], [42.5, 6]] }] }
+    ] } as Dictionary;
+    Application.Storage.clearValues();
     var w = new Workout(plan, t);
     var activeId = w.active.id;
     Test.assert(Import.run(raw, w));
     var ids = Store.ids();
-    Test.assertEqual(ids.size(), 10);
+    Test.assertEqual(ids.size(), 4);
     Test.assertEqual(ids[0], activeId);
-    var upper = w.session(ids[1]) as Session;
-    var lower = w.session(ids[2]) as Session;
     var counts = "";
     for (var i = 1; i < ids.size(); i++) {
         var s = w.session(ids[i]) as Session;
         counts += Format.day(s.id) + s.name + s.sets.size() + " ";
     }
     logger.debug(counts);
-    Test.assertEqual(counts, "24.12Upper34 23.12Lower17 21.12Upper31 17.12Upper31 16.12Lower17 14.12Upper31 13.12Lower17 10.12Upper31 09.12Lower17 ");
-    Test.assertEqual(upper.name + upper.sets.size(), "Upper34");
-    Test.assertEqual(lower.name + lower.sets.size(), "Lower17");
-    Test.assertEqual(Format.result(upper.setsOf("cuffed-triceps", true)[1]), "20 × P7 L9");
-    Test.assertEqual(Format.result(lower.setsOf("leg-curl", false)[2]), "42,5 × 6");
-    Test.assertEqual(Format.day(upper.id) + " " + Format.day(lower.id), "24.12 23.12");
+    Test.assertEqual(counts, "11.12Upper4 10.12Upper1 09.12Lower3 ");
+    var upper = w.session(ids[1]) as Session;
+    var lower = w.session(ids[3]) as Session;
+    Test.assertEqual(Format.result(upper.setsOf("triceps", true)[1]), "20 × P7 L9");
+    Test.assertEqual(Format.result(lower.setsOf("squat", false)[2]), "42,5 × 6");
     Test.assertEqual(upper.minutes(), 0);
 
     w = new Workout(plan, t + 100);                // restart
@@ -35,7 +54,7 @@ function bundledHistoryIsImportedOnce(logger as Logger) as Boolean {
     Test.assertEqual(Store.ids().toString(), ids.toString());
     Test.assertEqual(w.active.id, activeId);
     var nav = new Navigator(w);
-    Test.assertEqual(nav.previousResults().toString(), ["24.12  52,5 × 6", "21.12  52,5 × 5"].toString());
+    Test.assertEqual(nav.previousResults().toString(), ["11.12  77,5 × 6", "10.12  75 × 5"].toString());
     return true;
 }
 
@@ -53,6 +72,15 @@ function listedSessionsAreRemovedOnce(logger as Logger) as Boolean {
     Import.run(raw, nav.workout);
     Test.assertEqual(Store.ids().size(), 1);
     Test.assert(Store.load(id) == null);
+
+    var past = { "sessions" => [{ "startedAt" => 5000, "plan" => "Upper", "exercises" => [{ "id" => "bench", "sets" => [[75, 5]] }] }] };
+    Test.assert(Import.run(past as Dictionary, nav.workout));
+    Test.assertEqual(Store.ids().size(), 2);
+    past.put("remove", [5000]);                    // imported sessions can be removed too, and stay away
+    Import.run(past as Dictionary, nav.workout);
+    Import.run(past as Dictionary, nav.workout);
+    Test.assertEqual(Store.ids().size(), 1);
+    Test.assert(Import.run({} as Dictionary, nav.workout));
     return true;
 }
 

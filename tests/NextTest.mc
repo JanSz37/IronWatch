@@ -155,5 +155,8 @@ function replacementCoversTheUsualExercise(logger as Logger) as Boolean {
 
     plan.put("extra", [{ "id" => "smith", "name" => "Smith", "insteadOf" => "brak" }]);
     Test.assert(Plan.problem(plan) != null);
+    plan = Fixture.plan();
+    (plan["exercises"] as Array<Dictionary>)[0].put("insteadOf", "incline"); // only extras can replace
+    Test.assert(Plan.problem(plan) != null);
     return true;
 }

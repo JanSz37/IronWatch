@@ -31,7 +31,11 @@ class Motion {
         }
         _workout.journal = [] as Array<String>;
         var isLive = _workout.mode() == LIVE;
-        if (isLive && !running && _workout.canDetect()) { start(); }
+        if (isLive && !running) {
+            if (_workout.canDetect()) { start(); }
+            // A new set without a reading must not log the movement of the previous one.
+            else if ((_workout.active.draft as WorkSet).hand != LEFT) { _detector = new RepDetector(); }
+        }
         if (!isLive && running) { stop(); }
     }
 
