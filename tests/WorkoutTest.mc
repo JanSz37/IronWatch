@@ -40,15 +40,14 @@ function acceptanceScenario(logger as Logger) as Boolean {
     var w = Fixture.clean();
     Fixture.perform(w, 7, t + 10);                 // bench 80 x 7, corrected to 8
     w.adjust(1);
-    Test.assert(w.commitAndRepeat(t + 45));
+    Test.assert(w.saveSet(t + 45));
     w.adjust(-15);                                 // 76.25
     Fixture.perform(w, 9, t + 100);
-    Test.assert(w.commitAndAdvance(t + 140));
-    Test.assertEqual(w.active.current, 1);
+    Test.assert(w.saveSet(t + 140));
     Test.assert(w.choose(2, t + 150));             // dumbbells are busy
     w.adjust(180);                                 // 45
     Fixture.perform(w, 6, t + 200);
-    Test.assert(!w.commitAndAdvance(t + 240));     // last exercise
+    Test.assert(w.saveSet(t + 240));
     Test.assert(w.choose(0, t + 250));
     Test.assert(w.editSet(w.active.id, 1, 325, 8, 0, t + 260)); // 81.25
 
@@ -79,15 +78,14 @@ function acceptanceScenario(logger as Logger) as Boolean {
 function eachActionSavesOnce(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var w = Fixture.clean();
-    Test.assert(!w.commitAndRepeat(t));
+    Test.assert(!w.saveSet(t));
     Test.assert(!w.finishSet(t));
     Fixture.perform(w, 5, t);
     Test.assert(!w.startSet(t + 31));
     Test.assert(!w.finishSet(t + 31));
-    Test.assert(w.commitAndAdvance(t + 32));
-    Test.assert(!w.commitAndAdvance(t + 32));
-    Test.assert(!w.commitAndRepeat(t + 32));
-    Test.assertEqual(w.active.current, 1);
+    Test.assert(w.saveSet(t + 32));
+    Test.assert(!w.saveSet(t + 32));
+    Test.assertEqual(w.active.current, 0);
     Test.assertEqual(w.active.sets.size(), 1);
     return true;
 }
@@ -114,7 +112,7 @@ function editDuringSetKeepsCounter(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var w = Fixture.clean();
     Fixture.perform(w, 5, t);
-    w.commitAndRepeat(t + 31);
+    w.saveSet(t + 31);
     w.startSet(t + 60);
     w.setDetected(3);
     Test.assert(w.editSet(w.active.id, 1, 300, 6, 0, t + 65));
@@ -165,7 +163,7 @@ function missingReadingStaysNull(logger as Logger) as Boolean {
     var w = Fixture.clean();
     Fixture.perform(w, null, t);
     w.adjust(10);
-    w.commitAndRepeat(t + 35);
+    w.saveSet(t + 35);
     var s = new Workout(Fixture.plan(), t + 40).active;
     Test.assertEqualMessage(Fixture.row(s, 1), [0, 320, 10, null, t, t + 30].toString(), "null reading");
     return true;

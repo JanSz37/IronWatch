@@ -58,7 +58,7 @@ function logLineHasReadingAndResult(logger as Logger) as Boolean {
     Wave.feed(nav.motion, 6, 2.0, 600);
     nav.workout.finishSet(t + 12);
     nav.workout.adjust(1);
-    nav.workout.commitAndRepeat(t + 15);
+    nav.workout.saveSet(t + 15);
     nav.workout.editSet(nav.workout.active.id, 1, 325, 8, 0, t + 20);
     Test.assertEqual(nav.workout.journal.size(), 2);
     Test.assertEqual(nav.workout.journal[0], "SET;" + t + ";1;bench;80.00;6;7;" + t + ";" + (t + 12));

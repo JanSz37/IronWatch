@@ -49,7 +49,7 @@ function leftHandCanBeSkipped(logger as Logger) as Boolean {
     Test.assertEqual(nav.workout.active.current, 0);
     Test.assertEqual(Format.result(nav.workout.active.sets[0]), "80 × P2 L0");
     Buttons.press(nav, "GG+GG+B", t + 30);         // the second set has both hands, BACK moves on
-    Test.assertEqual(nav.workout.active.current, 1);
+    Test.assertEqual((nav.overlay as Overlay).level, NEXT);
     Test.assertEqual(Format.result(nav.workout.active.sets[1]), "80 × P1 L1");
     return true;
 }
@@ -115,7 +115,7 @@ function modeCannotChangeDuringSet(logger as Logger) as Boolean {
     raw.put("watchHand", "right");
     Test.assert(Plan.problem(raw) == null);
     var w = new Workout(raw, t + 100);
-    w.commitAndRepeat(t + 100);
+    w.saveSet(t + 100);
     w.toggleOneHanded(0, t + 100);
     w.startSet(t + 101);
     Test.assert(w.canDetect());                    // right hand wears the watch

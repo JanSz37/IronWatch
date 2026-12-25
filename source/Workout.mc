@@ -106,25 +106,11 @@ class Workout {
         return true;
     }
 
-    //! START in review: saves the set and stays on the exercise.
-    function commitAndRepeat(now as Number) as Boolean {
+    //! Saves the set under review.
+    function saveSet(now as Number) as Boolean {
         if (!commit()) { return false; }
         save(now);
         return true;
-    }
-
-    //! BACK in review: saves the set and moves on. Returns false when there is no next exercise.
-    function commitAndAdvance(now as Number) as Boolean {
-        if (!commit()) { return false; }
-        var hasNext = active.current + 1 < active.exerciseIds.size();
-        if (hasNext) { active.current++; }
-        save(now);
-        return hasNext;
-    }
-
-    //! Saves a set under review without starting anything else.
-    function settle(now as Number) as Void {
-        if (commit()) { save(now); }
     }
 
     //! Switches exercise. Refused during a set. A set under review is saved first.
@@ -164,6 +150,15 @@ class Workout {
         }
         if (previous.isEmpty() && previous.id != active.id) { Store.remove(previous.id); }
         journal.add(Lang.format("NEW;$1$;$2$;$3$", [active.id, active.name, ids.size() + 1]));
+        return true;
+    }
+
+    //! Removes an old session for good. The active one cannot be removed.
+    function deleteSession(id as Number) as Boolean {
+        var ids = Store.ids();
+        if (id == active.id || !ids.remove(id) || !Store.saveIds(ids)) { return false; }
+        Store.remove(id);
+        journal.add("DELETE;" + id);
         return true;
     }
 

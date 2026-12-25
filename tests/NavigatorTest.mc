@@ -25,17 +25,19 @@ function buttonsOnlyAcceptance(logger as Logger) as Boolean {
     nav.workout.setDetected(7);
     Buttons.press(nav, "G+G---F---G", t + 30);     // 80 x 8 saved, 76.25 started
     nav.workout.setDetected(9);
-    Buttons.press(nav, "GB", t + 100);             // 76.25 x 9 saved, next exercise
-    Test.assertEqual(nav.workout.active.current, 1);
-    Buttons.press(nav, "B-G", t + 110);            // list, skip dumbbells, OHP has no sets
+    Buttons.press(nav, "GB", t + 100);             // 76.25 x 9 saved, what next
+    Test.assertEqual(Buttons.selected(nav), "CO DALEJ?|Hantle skos|");
+    Buttons.press(nav, "-G", t + 110);             // skip the busy dumbbells
     Test.assert(nav.overlay == null);
     Test.assertEqual(nav.workout.active.current, 2);
     for (var i = 0; i < 45; i++) { Buttons.press(nav, "+", t + 120); }
     Buttons.press(nav, "G", t + 130);
     nav.workout.setDetected(6);
-    Buttons.press(nav, "GB", t + 150);             // last exercise opens the overview
-    Test.assertEqual(Buttons.selected(nav), "ĆWICZENIA|OHP|1");
-    Buttons.press(nav, "++G", t + 160);
+    Buttons.press(nav, "GB", t + 150);             // only the skipped exercise is left
+    Test.assertEqual(Buttons.selected(nav), "CO DALEJ?|Hantle skos|");
+    Buttons.press(nav, "-", t + 152);
+    Test.assertEqual(Buttons.selected(nav), "CO DALEJ?|Zrobione|");
+    Buttons.press(nav, "BB++G", t + 155);          // close it, open all exercises, bench
     Test.assertEqual(Buttons.selected(nav), "Ławka płaska|Przejdź tutaj|");
     Buttons.press(nav, "-", t + 163);
     Test.assertEqual(Buttons.selected(nav), "Ławka płaska|80 kg × 8|S1");
@@ -123,9 +125,9 @@ function historyEditByButtons(logger as Logger) as Boolean {
     Buttons.press(nav, "BB-GG", t + 20);           // new session
     Buttons.press(nav, "BB-GGG-GG", t + 30);       // old session, bench, set 1, 4 reps
     Test.assertEqual(Buttons.selected(nav), "Ławka płaska|80 kg × 4|S1");
-    Buttons.press(nav, "B-G", t + 50);
-    Test.assertEqual(Buttons.selected(nav), "Hantle skos|Brak serii|");
-    Buttons.press(nav, "GBB", t + 55);
+    Buttons.press(nav, "B-", t + 50);              // only trained exercises are listed
+    Test.assertEqual(Buttons.selected(nav), "ĆWICZENIA|Podsumowanie|");
+    Buttons.press(nav, "BB", t + 55);
     Test.assert(nav.overlay == null);
     Test.assert(nav.workout.active.isEmpty());
     Buttons.press(nav, "BB-----G", t + 60);

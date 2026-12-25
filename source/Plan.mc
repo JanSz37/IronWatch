@@ -29,12 +29,21 @@ module Plan {
         return null;
     }
 
+    //! The usual exercises, then the extra ones that are done only now and then.
+    function exercisesOf(plan as Dictionary) as Array<Dictionary> {
+        var all = (plan["exercises"] as Array<Dictionary>).slice(null, null);
+        if (plan.hasKey("extra")) { all.addAll(plan["extra"] as Array<Dictionary>); }
+        return all;
+    }
+
     function planProblem(plan as Object?, planNames as Dictionary<String, Boolean>, exerciseNames as Dictionary<String, String>) as String? {
         if (!(plan instanceof Dictionary)) { return "Plan nie jest obiektem JSON."; }
         var exercises = plan["exercises"] as Object?;
         if (!isText(plan["name"] as Object?) || !(exercises instanceof Array) || exercises.size() == 0) {
             return "Plan wymaga name i exercises.";
         }
+        if (plan.hasKey("extra") && !(plan["extra"] instanceof Array)) { return "extra musi być listą."; }
+        exercises = exercisesOf(plan);
         var planName = plan["name"] as String;
         if (planNames.hasKey(planName)) { return "Powtórzony plan: " + planName; }
         planNames.put(planName, true);
@@ -54,11 +63,22 @@ module Plan {
             exerciseNames.put(id, name);
             var oneHanded = e["oneHanded"] as Object?;
             if (oneHanded != null && !(oneHanded instanceof Boolean)) { return name + ": oneHanded to true lub false."; }
+            var insteadOf = e["insteadOf"] as Object?;
+            if (insteadOf != null && !isUsual(plan, insteadOf)) { return name + ": insteadOf wskazuje złe id."; }
             if (toSteps(e["startKg"] as Object?) == null) {
                 return name + ": ciężar 0-998,75 co 0,25 kg.";
             }
         }
         return null;
+    }
+
+    //! True when the id belongs to the usual exercises of the plan.
+    function isUsual(plan as Dictionary, id as Object) as Boolean {
+        var exercises = plan["exercises"] as Array<Dictionary>;
+        for (var i = 0; i < exercises.size(); i++) {
+            if (id.equals(exercises[i]["id"] as Object?)) { return true; }
+        }
+        return false;
     }
 
     //! Converts kg to whole 0.25 kg steps. A missing weight is 0, an invalid one is null.

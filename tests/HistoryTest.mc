@@ -27,7 +27,7 @@ module TwoPlans {
         nav.workout.startSet(at);
         nav.workout.finishSet(at + 60);
         nav.workout.adjust(reps);
-        nav.workout.commitAndRepeat(at + 61);
+        nav.workout.saveSet(at + 61);
     }
 
     //! Opens the sessions list and presses START on the row with this title.
@@ -134,9 +134,9 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Test.assertEqual(Store.ids().size(), 2);
     Buttons.press(nav, "B", t + 345);
     Test.assert(nav.overlay == null);
-    Buttons.press(nav, "MB-G++G", t + 350);        // summary of the old session: list starts at the top
+    Buttons.press(nav, "MB-GG", t + 350);          // old session: its only trained exercise, then the summary
     Test.assertEqual((nav.overlay as Overlay).level, SETS);
-    Buttons.press(nav, "B--G", t + 360);
+    Buttons.press(nav, "B-G", t + 360);
     Test.assertEqual((nav.overlay as Overlay).level, SUMMARY);
     Buttons.press(nav, "G", t + 370);
     Test.assertEqual(Store.ids().size(), 2);

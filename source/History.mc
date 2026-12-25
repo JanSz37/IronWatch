@@ -34,6 +34,38 @@ class History {
         return result;
     }
 
+    //! Sets the weights of a fresh session to the first set of the last time, per exercise.
+    function suggestWeights() as Void {
+        var s = _workout.active;
+        if (s.hinted || !s.isEmpty()) { return; }
+        s.hinted = true;
+        var older = olderThan(s);
+        var known = {} as Dictionary<String, Boolean>;
+        for (var i = 0; i < older.size() && known.size() < s.exerciseIds.size(); i++) {
+            var past = load(older[i]);
+            if (past == null) { continue; }
+            for (var k = 0; k < past.sets.size(); k++) {
+                var id = past.exerciseIds[past.sets[k].exercise];
+                var exercise = known.hasKey(id) ? -1 : s.exerciseIds.indexOf(id);
+                if (exercise >= 0 && (past.sets[k].hand != BOTH) == s.oneHanded[exercise]) {
+                    s.weights[exercise] = past.sets[k].steps;
+                    known.put(id, true);
+                }
+            }
+        }
+    }
+
+    //! After switching to one-handed or back: the last weight used that way, if there is one.
+    function restoreWeight(exercise as Number) as Void {
+        var s = _workout.active;
+        var id = s.exerciseIds[exercise];
+        var isOneHanded = s.oneHanded[exercise];
+        var today = s.setsOf(id, isOneHanded);
+        var older = before(s, id, isOneHanded);
+        if (today.size() > 0) { s.weights[exercise] = today[today.size() - 1].steps; }
+        else if (older.size() > 0) { s.weights[exercise] = older[0].setsOf(id, isOneHanded)[0].steps; }
+    }
+
     //! The previous session done with the same plan.
     function samePlan(session as Session) as Session? {
         var older = olderThan(session);

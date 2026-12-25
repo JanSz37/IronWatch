@@ -92,6 +92,12 @@ class Session {
     var startSteps as Array<Number> = [] as Array<Number>;
     var weights as Array<Number> = [] as Array<Number>;
     var oneHanded as Array<Boolean> = [] as Array<Boolean>;
+    //! Exercises from this position on are extra ones.
+    var extraFrom as Number = 0;
+    //! Position of the exercise that is replaced by this one, or its own position.
+    var slots as Array<Number> = [] as Array<Number>;
+    //! True when start weights were already taken from history.
+    var hinted as Boolean = false;
     var current as Number = 0;
     var sets as Array<WorkSet> = [] as Array<WorkSet>;
     var draft as WorkSet? = null;
@@ -105,7 +111,8 @@ class Session {
     static function fromPlan(id as Number, plan as Dictionary) as Session {
         var s = new Session(id);
         s.name = plan["name"] as String;
-        var exercises = plan["exercises"] as Array<Dictionary>;
+        var exercises = Plan.exercisesOf(plan);
+        s.extraFrom = (plan["exercises"] as Array).size();
         for (var i = 0; i < exercises.size(); i++) {
             var steps = Plan.toSteps(exercises[i]["startKg"] as Object?) as Number;
             s.exerciseIds.add(exercises[i]["id"] as String);
@@ -113,6 +120,8 @@ class Session {
             s.startSteps.add(steps);
             s.weights.add(steps);
             s.oneHanded.add(exercises[i]["oneHanded"] as Boolean? == true);
+            var insteadOf = exercises[i]["insteadOf"] as String?;
+            s.slots.add(insteadOf == null ? i : s.exerciseIds.indexOf(insteadOf));
         }
         return s;
     }
@@ -122,8 +131,8 @@ class Session {
     }
 
     function samePlan(other as Session) as Boolean {
-        return [name, exerciseIds, exerciseNames, startSteps].toString()
-            .equals([other.name, other.exerciseIds, other.exerciseNames, other.startSteps].toString());
+        return [name, exerciseIds, exerciseNames, startSteps, slots].toString()
+            .equals([other.name, other.exerciseIds, other.exerciseNames, other.startSteps, other.slots].toString());
     }
 
     //! Order numbers of sets saved for one exercise, oldest first.
@@ -154,6 +163,14 @@ class Session {
         return result;
     }
 
+    //! True when this exercise, or one done instead of it, has a saved set.
+    function isCovered(exercise as Number) as Boolean {
+        for (var i = 0; i < sets.size(); i++) {
+            if (slots[sets[i].exercise] == slots[exercise]) { return true; }
+        }
+        return false;
+    }
+
     //! Sum of weight times reps, in kg.
     function volume() as Number {
         var quarters = 0;
@@ -182,7 +199,8 @@ class Session {
         return {
             "v" => 2, "id" => id, "name" => name,
             "ids" => exerciseIds, "names" => exerciseNames, "start" => startSteps,
-            "weights" => weights, "oneHanded" => oneHanded, "current" => current, "sets" => packed,
+            "weights" => weights, "oneHanded" => oneHanded,
+            "extraFrom" => extraFrom, "slots" => slots, "hinted" => hinted, "current" => current, "sets" => packed,
             "draft" => d == null ? null : d.pack(), "savedAt" => savedAt
         } as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>;
     }
@@ -206,6 +224,11 @@ class Session {
         s.startSteps = p["start"] as Array<Number>;
         s.weights = p["weights"] as Array<Number>;
         s.current = p["current"] as Number;
+        var extraFrom = p["extraFrom"] as Number?;
+        s.extraFrom = extraFrom == null ? s.exerciseIds.size() : extraFrom;
+        var slots = p["slots"] as Array<Number>?;
+        for (var i = 0; i < s.exerciseIds.size(); i++) { s.slots.add(slots == null ? i : slots[i]); }
+        s.hinted = p["hinted"] as Boolean? == true;
         var oneHanded = p["oneHanded"] as Array<Boolean>?;
         for (var i = 0; i < s.exerciseIds.size(); i++) { s.oneHanded.add(oneHanded != null && oneHanded[i]); }
         s.savedAt = p["savedAt"] as Number;

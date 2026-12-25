@@ -77,7 +77,6 @@ class MainView extends WatchUi.View {
             text(dc, 163, weight + " kg · " + Format.clock(now - d.partStartedAt), 21, WHITE, 190);
             pill(dc, 191, "STOP", DARK, WHITE, 116);
         } else {
-            var isLast = s.current + 1 >= s.exerciseIds.size();
             var isRight = d.hand == RIGHT;
             drawTicks(dc, d.currentReps(), ORANGE);
             text(dc, 36, "KOREKTA" + handName(d.hand), 15, ORANGE, 124);
@@ -86,7 +85,7 @@ class MainView extends WatchUi.View {
             text(dc, 131, d.hand == LEFT ? "powtórzeń · P " + d.reps : "powtórzeń", 17, GREY, 170);
             pill(dc, 158, isRight ? "START: lewa ręka" : "START: kolejna seria", ORANGE, BLACK, 182);
             target(35, 142, 190, 32, KEY_GO, null);
-            pill(dc, 191, isRight ? "BACK: pomiń lewą" : isLast ? "BACK: zapisz, pokaż" : "BACK: następne ćw.", DARK, WHITE, 170);
+            pill(dc, 191, isRight ? "BACK: pomiń lewą" : "BACK: następne ćw.", DARK, WHITE, 170);
             target(40, 175, 180, 34, KEY_BACK, null);
         }
         var rest = w.restSeconds(now);

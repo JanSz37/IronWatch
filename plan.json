@@ -16,6 +16,15 @@
         { "id": "preacher-curl", "name": "Modlitewnik", "startKg": 30 },
         { "id": "cuffed-triceps", "name": "Cuffed tricep extension", "startKg": 20, "oneHanded": true },
         { "id": "reverse-curl", "name": "Reverse barbell curls", "startKg": 25 }
+      ],
+      "extra": [
+        { "id": "incline-dumbbell", "name": "Hantle na skosie", "insteadOf": "incline-smith" },
+        { "id": "cable-fly", "name": "Rozpiętki na wyciągu", "insteadOf": "pec-deck" },
+        { "id": "pull-up", "name": "Podciąganie", "insteadOf": "lat-pulldown" },
+        { "id": "wide-machine-row", "name": "Wiosło maszyna szeroko", "insteadOf": "t-bar" },
+        { "id": "low-row", "name": "Low row", "insteadOf": "high-row" },
+        { "id": "incline-curl", "name": "Incline bench curls", "insteadOf": "preacher-curl" },
+        { "id": "triceps-pushdown", "name": "Triceps wyciąg oburącz", "insteadOf": "cuffed-triceps" }
       ]
     },
     {
@@ -27,6 +36,12 @@
         { "id": "leg-curl", "name": "Leg curls", "startKg": 47.5 },
         { "id": "leg-extension", "name": "Leg ext", "startKg": 85 },
         { "id": "hack-calf-raise", "name": "Wspięcia na hacku", "startKg": 100 }
+      ],
+      "extra": [
+        { "id": "hack-squat", "name": "Hack przysiad", "insteadOf": "leg-press" },
+        { "id": "cable-crunch", "name": "Allahy", "insteadOf": "ab-crunch" },
+        { "id": "machine-calf-raise", "name": "Wspięcia na maszynie", "insteadOf": "hack-calf-raise" },
+        { "id": "leg-press-calf-raise", "name": "Wspięcia na leg pressie", "insteadOf": "hack-calf-raise" }
       ]
     }
   ]
