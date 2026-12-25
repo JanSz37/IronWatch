@@ -29,6 +29,7 @@ text = text.replace(old, '''    private var _tick as Number = 0;
             var keys = steps[_tick / 3].toCharArray();
             for (var i = 0; i < keys.size(); i++) { _nav.press(map[keys[i]] as Key, Time.now().value()); }
             System.println("SCREEN " + (_tick / 3));
+            if (_nav.exitRequested) { System.exit(); } // normally done by MainDelegate
         }
         _tick++;
 ''' % plan).replace('import Toybox.Time;\n', 'import Toybox.System;\nimport Toybox.Time;\n')
