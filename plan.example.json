@@ -5,26 +5,26 @@
     {
       "name": "Push",
       "exercises": [
-        { "id": "bench-press", "name": "Bench press", "startKg": 40 },
-        { "id": "overhead-press", "name": "Overhead press", "startKg": 27.5 },
-        { "id": "one-arm-pushdown", "name": "One-arm pushdown", "startKg": 11.25, "oneHanded": true },
-        { "id": "lateral-raise", "name": "Lateral raise" }
+        { "id": "bench-press", "name": "Bench press", "startKg": 40, "garmin": "bench_press/barbell_bench_press" },
+        { "id": "overhead-press", "name": "Overhead press", "startKg": 27.5, "garmin": "shoulder_press/overhead_barbell_press" },
+        { "id": "one-arm-pushdown", "name": "One-arm pushdown", "startKg": 11.25, "oneHanded": true, "garmin": "triceps_extension/triceps_pressdown" },
+        { "id": "lateral-raise", "name": "Lateral raise", "garmin": "lateral_raise/dumbbell_lateral_raise" }
       ],
       "extra": [
-        { "id": "dumbbell-press", "name": "Dumbbell press", "insteadOf": "bench-press" },
-        { "id": "dips", "name": "Dips" }
+        { "id": "dumbbell-press", "name": "Dumbbell press", "insteadOf": "bench-press", "garmin": "bench_press/dumbbell_bench_press" },
+        { "id": "dips", "name": "Dips", "garmin": "triceps_extension/body_weight_dip" }
       ]
     },
     {
       "name": "Pull",
       "exercises": [
-        { "id": "lat-pulldown", "name": "Lat pulldown", "startKg": 45 },
-        { "id": "cable-row", "name": "Cable row", "startKg": 41.25 },
-        { "id": "one-arm-row", "name": "One-arm row", "oneHanded": true },
-        { "id": "biceps-curl", "name": "Biceps curl" }
+        { "id": "lat-pulldown", "name": "Lat pulldown", "startKg": 45, "garmin": "pull_up/lat_pulldown" },
+        { "id": "cable-row", "name": "Cable row", "startKg": 41.25, "garmin": "row/seated_cable_row" },
+        { "id": "one-arm-row", "name": "One-arm row", "oneHanded": true, "garmin": "row" },
+        { "id": "biceps-curl", "name": "Biceps curl", "garmin": "curl" }
       ],
       "extra": [
-        { "id": "pull-up", "name": "Pull-up", "insteadOf": "lat-pulldown" }
+        { "id": "pull-up", "name": "Pull-up", "insteadOf": "lat-pulldown", "garmin": "pull_up/pull_up" }
       ]
     }
   ]

@@ -9,7 +9,7 @@
     <string id="UnitKg">kg</string>
     <string id="UnitNone"> </string>
   </strings>
-  <!-- Garmin Connect shows these. The ids must match Recording.mc. Every set is one lap. -->
+  <!-- The ids must match Recording.mc. Garmin Connect does not show them for strength training. -->
   <fitContributions>
     <fitField id="0" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="0" dataLabel="@Strings.FieldExercise" unitLabel="@Strings.UnitNone"/>
     <fitField id="1" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="1" dataLabel="@Strings.FieldResult" unitLabel="@Strings.UnitNone"/>

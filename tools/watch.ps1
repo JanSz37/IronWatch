@@ -45,6 +45,7 @@ if ($mode -eq 'install') {
     # Only the named files, because the folder also holds activities of other apps.
     $names = $wanted -split ','
     $files = @((Child (Garmin) 'Activity').GetFolder.Items() | Where-Object { $names -contains ($_.Name -replace '\.fit$', '') })
+    if (!$files) { 'No new activity files on the watch'; exit }
     $target = $shell.NameSpace($path)
     foreach ($f in $files) { $target.CopyHere($f, 20) }
     $size = ($files | ForEach-Object { $_.ExtendedProperty('Size') } | Measure-Object -Sum).Sum

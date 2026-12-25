@@ -79,13 +79,21 @@ The app records the workout as a strength training activity named after the plan
 
 - It starts with your first set and ends when you finish the workout. Rest and browsing are included.
 - The watch measures heart rate and calories itself, from your user profile. The app does not calculate them.
-- Every set is a lap with two fields: the exercise and the result, for example `52.5 kg x 6`. The lap also covers the rest after the set. Totals are in the activity summary: volume, sets and reps.
-- Garmin's own exercise list stays empty, because apps cannot write to it.
-- Garmin Connect shows the fields only for apps it knows from the Connect IQ store. See [building](building.md#garmin-connect-fields).
-- A set corrected after the next one has started keeps its old lap. The totals are right.
+- Garmin Connect shows time, heart rate and calories, but not your sets. An app cannot write Garmin's own sets. It stores them as laps with its own fields, which Garmin Connect does not show for strength training. See below for a way around it.
+- A set corrected after the next one has started keeps its old lap.
 - Recordings under 2 minutes are discarded.
 - If you leave the app during a workout, the activity so far is saved. When you come back and start another set, a second activity begins. Your IronWatch session stays in one piece.
 - Do not run Garmin's own strength activity for the same workout, or you will have it twice.
+
+### Sets in Garmin Connect
+
+This makes a copy of the activity with real sets, so that Garmin Connect lists exercises, weights and reps:
+
+1. After the workout, connect the watch and run `./run.sh garmin`. The files go to `Downloads\IronWatch-garmin` in Windows, each activity once.
+2. Import them on [connect.garmin.com](https://connect.garmin.com).
+3. Check the copy, then delete the original activity there. Otherwise the workout counts twice. The copy starts 32 seconds earlier, so that it is not refused as a duplicate.
+
+One-handed sets become two sets, right and left. Sets with 0 reps are left out. Exercise names come from `garmin` in your [plan](plans.md#garmin-exercise-names).
 
 ## App data files
 

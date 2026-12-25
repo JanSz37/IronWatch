@@ -6,7 +6,8 @@ import Toybox.Sensor;
 import Toybox.SensorLogging;
 
 //! Records the workout as a Garmin strength activity. The watch measures heart rate and calories itself.
-//! Garmin has no way to add its own kind of sets, so every set is a lap: from its start to the next one.
+//! An app cannot write Garmin's own sets, so every set is a lap, from its start to the next one.
+//! tools/garmin.py turns these laps into real sets on the computer.
 class Recording {
     //! Shorter recordings are dropped, so trying the app leaves no activities behind.
     const MIN_SECONDS = 120;
@@ -47,6 +48,7 @@ class Recording {
             _savedSets = saved;
             var last = _recorded.sets[saved - 1];
             _fields[0].setData(Format.fitText(_recorded.exerciseNames[last.exercise], EXERCISE_BYTES));
+            _fields[5].setData(((last.endedAt as Number) - last.startedAt) & 0xFFFF);
             _fields[1].setData(Format.fitText(Format.kg(last.steps) + " kg x " + Format.reps(last), RESULT_BYTES));
             updateTotals();
         }
@@ -74,7 +76,8 @@ class Recording {
             session.createField("result", 1, FitContributor.DATA_TYPE_STRING, { :mesgType => lap, :count => RESULT_BYTES }),
             session.createField("volume", 2, FitContributor.DATA_TYPE_UINT32, { :mesgType => total, :units => "kg" }),
             session.createField("sets", 3, FitContributor.DATA_TYPE_UINT16, { :mesgType => total }),
-            session.createField("reps", 4, FitContributor.DATA_TYPE_UINT16, { :mesgType => total })
+            session.createField("reps", 4, FitContributor.DATA_TYPE_UINT16, { :mesgType => total }),
+            session.createField("work", 5, FitContributor.DATA_TYPE_UINT16, { :mesgType => lap, :units => "s" })
         ] as Array<FitContributor.Field>;
     }
 

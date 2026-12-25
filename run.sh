@@ -1,10 +1,11 @@
 #!/bin/bash
-# Usage: ./run.sh build | test | app | install | logs | backup | motion | store
+# Usage: ./run.sh build | test | app | install | logs | backup | motion | garmin | store
 #   app      run in the Windows simulator
 #   install  save logs and app data, then copy the app to the watch connected by USB
 #   logs     copy IronWatch logs from the watch to ./logs
 #   backup   copy encrypted app data from the watch to ./backup
 #   motion   copy recorded wrist movement to ./motion and check the rep counter on it
+#   garmin   make activity files with real sets, for import on connect.garmin.com
 #   store    make bin/IronWatch.iq for the Connect IQ store, with the example plan instead of yours
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -49,21 +50,38 @@ fetch() { # fetch logs|backup: copies files from the watch to ./logs or ./backup
     cp -r "$dir" "$1/$stamp"; echo "Saved in $1/$stamp"
 }
 if [ "$MODE" = logs ] || [ "$MODE" = backup ]; then fetch "$MODE"; exit; fi
-if [ "$MODE" = motion ]; then
+if [ "$MODE" = motion ] || [ "$MODE" = garmin ]; then
     fetch logs
     # Activity files are named after their start, which is in the ACTIVITY lines. Files copied earlier are skipped.
     NAMES=""
     for START in $(cat logs/*/*.TXT | tr -d '\r' | awk -F';' '$1 == "ACTIVITY" && NF == 6 && $6 == "saved" { print $3 }' | sort -u); do
+        MORE="" # the file can start a second or two later
         for S in 0 1 2; do
             N=$(date -d @$((START + S)) +%F-%H-%M-%S)
-            compgen -G "motion/*/$N.*" > /dev/null || NAMES+="$N,"
+            ! compgen -G "motion/*/$N.*" > /dev/null || { MORE=""; break; }
+            MORE+="$N,"
         done
+        NAMES+=$MORE
     done
     STAMP=$(date +%F_%H%M%S); DIR="$(wslpath "$TMP_WIN")/ironwatch-motion-$STAMP"; mkdir -p "$DIR" motion
     [ -z "$NAMES" ] || watch activities "$TMP_WIN\\ironwatch-motion-$STAMP" "${NAMES%,}"
     for L in logs/*/; do cat "$L"/*.TXT > "$DIR/log-$(basename "$L").TXT"; done # a full log may have lost older sets
     cp -r "$DIR" "motion/$STAMP"
-    tools/dev/motion.py "motion/$STAMP"; exit
+    if [ "$MODE" = motion ]; then tools/dev/motion.py "motion/$STAMP"; exit; fi
+    # Every recorded activity once, whichever command copied it from the watch.
+    OUT_WIN="$(win USERPROFILE)\\Downloads\\IronWatch-garmin"; OUT_DIR="$(wslpath "$(win USERPROFILE)")/Downloads/IronWatch-garmin"; mkdir -p garmin "$OUT_DIR"
+    TODO=()
+    for F in motion/*/*.[fF][iI][tT]; do
+        N=$(basename "${F%.*}"); [ ! -e "$F" ] || [ -e "garmin/$N-sets.fit" ] || TODO+=("$F")
+    done
+    if [ ${#TODO[@]} = 0 ]; then echo "No new activities."; exit; fi
+    NEW=$(mktemp -d /tmp/ironwatch-garmin.XXXXXX)
+    tools/garmin.py convert "${TODO[@]}" "$NEW"
+    if compgen -G "$NEW/*.fit" > /dev/null; then
+        cp "$NEW"/*.fit garmin/; cp "$NEW"/*.fit "$OUT_DIR/"
+        echo "Import the files from $OUT_WIN on connect.garmin.com, then delete the original activities there."
+    fi
+    exit
 fi
 if [ "$MODE" = install ]; then
     # Replacing the app may clear its data, so both copies are taken first.

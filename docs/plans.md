@@ -62,6 +62,7 @@ A file with a single plan can skip `plans` and put `name`, `exercises` and `extr
 | `startKg` | no | Weight used when there is no history. Default 0. |
 | `oneHanded` | no | `true` starts the exercise in one-handed mode |
 | `insteadOf` | no | `id` of the usual exercise this one replaces |
+| `garmin` | no | Garmin's name for the exercise, used only by `./run.sh garmin` |
 
 Avoid `;` in names and ids, because the [log](data.md#the-log) uses it as a separator.
 
@@ -91,6 +92,16 @@ Extra exercises appear after the usual ones, marked `+` on the what-next list.
 `oneHanded` sets the default. You can switch it on the watch for the current session. History is kept separately for normal and one-handed sets.
 
 The rep counter works only for the hand named by `watchHand`.
+
+## Garmin exercise names
+
+`garmin` is a category from Garmin's list, or a category and an exercise: `"row"` or `"row/seated_cable_row"`. Search the list with:
+
+```sh
+tools/garmin.py search seated row
+```
+
+Garmin has no entry for many machines. Then use the closest exercise, or only the category. The watch ignores this field, so a change needs no new install.
 
 ## Keep ids stable
 
