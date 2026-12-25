@@ -2,6 +2,8 @@
 
 IronWatch is a strength-training app for the Garmin fēnix 7X Pro, written in Monkey C (Connect IQ). You run the whole workout from your wrist and prepare the plan on your computer.
 
+![Sessions, weight, correction, what-next list and summary screens](docs/screens.png)
+
 ## Features
 
 - Your plans come from a `plan.json` file. Several plans take turns (for example Upper and Lower).
