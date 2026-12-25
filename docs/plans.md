@@ -105,7 +105,7 @@ Plan names matter too. "Change since last time" and plan alternation find sessio
 ## When a change takes effect
 
 - **The open session** keeps its own copy of the old plan.
-- **The next session** you start with `+ Nowa sesja` uses the new plan.
+- **The next session** you start with `+ New session` uses the new plan.
 - `watchHand` applies from the next app start.
 - `startKg` is used only for exercises without history.
 
@@ -113,18 +113,16 @@ Plan names matter too. "Change since last time" and plan alternation find sessio
 
 If the plan is invalid, the app shows `plan.json` and one of these messages:
 
-| On screen | Meaning |
-| --- | --- |
-| `Plan nie jest obiektem JSON.` | The file or a plan is not a JSON object |
-| `Wymagane: version 1.` | `version` must be 1 |
-| `plans musi być niepustą listą.` | `plans` must be a non-empty list |
-| `watchHand: left albo right.` | `watchHand` must be `left` or `right` |
-| `Plan wymaga name i exercises.` | A plan needs `name` and `exercises` |
-| `extra musi być listą.` | `extra` must be a list |
-| `Powtórzony plan: ...` | Duplicate plan name |
-| `..., ćwiczenie 3: brak id lub nazwy.` | Exercise 3 of that plan has no id or name |
-| `Powtórzone id: ...` | Duplicate id in a plan |
-| `Id ... ma dwie nazwy.` | One id has two names |
-| `...: oneHanded to true lub false.` | `oneHanded` must be `true` or `false` |
-| `...: insteadOf wskazuje złe id.` | `insteadOf` points to a wrong id |
-| `...: ciężar 0-998,75 co 0,25 kg.` | `startKg` must be 0 to 998.75 in steps of 0.25 |
+- `Not a JSON object.` (the file or one of the plans)
+- `version must be 1.`
+- `plans must be a non-empty list.`
+- `watchHand: left or right.`
+- `A plan needs name and exercises.`
+- `extra must be a list.`
+- `Duplicate plan: X`
+- `X, exercise 3: no id or name.` (`X` is the plan)
+- `Duplicate id: x` (within one plan)
+- `Id x has two names.`
+- `N: oneHanded must be true or false.` (`N` is the exercise)
+- `N: insteadOf has a wrong id.`
+- `N: weight 0-998.75 in 0.25 kg steps.` (`startKg` of exercise `N`)

@@ -21,7 +21,7 @@ IronWatch is a strength-training app for the Garmin fēnix 7X Pro, written in Mo
 
 - It works on one real fēnix 7X Pro. No other watch has been tried.
 - The only supported device profile is `fenix7xpro`.
-- The app's interface is in Polish. The [user guide](docs/user-guide.md#label-glossary) translates every label.
+- The app's interface is in English.
 - The rep counter is a starting point, not a referee. Check the number after each set.
 
 ## Quick start

@@ -60,7 +60,7 @@ The times cover the whole set, both hands.
 
 ### Movement data
 
-With `Zapis ruchu` on ([diagnostics](user-guide.md#diagnostics)), each `SET` line gets one more field:
+With `Motion log` on ([diagnostics](user-guide.md#diagnostics)), each `SET` line gets one more field:
 
 ```
 ...;start;end;12:180,31:210,49:195
@@ -119,5 +119,5 @@ Rules:
 - **Each item is imported once.** Editing an imported session in the file does nothing. A session you delete on the watch does not come back.
 - A session is skipped, without a message, if its plan or an exercise is unknown, a weight is invalid, or it has no sets. It is tried again at the next start.
 - Weights follow the same rule as `startKg`: 0 to 998.75 in steps of 0.25.
-- Set times are unknown, so the summary shows `Czas nieznany`.
+- Set times are unknown, so the summary shows `Time unknown`.
 - `remove` works for recorded and imported sessions. It cannot remove the open session.

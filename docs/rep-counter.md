@@ -17,7 +17,7 @@ It never adds a rep because time passed. The code is in `source/RepDetector.mc`.
 - **A still wrist gives no reading.** This applies when your hands hold still while the rest of you moves.
 - Very short sets may give no reading: it needs a repeating movement.
 - Movement before or after the set can be counted as reps. Press START when you are ready, and STOP as soon as you finish.
-- Always check the number in the correction screen.
+- Always check the number on the `REVIEW` screen.
 
 ## Accuracy
 
@@ -50,4 +50,4 @@ tools/dev/detector.py check    # prints scores for the current settings
 
 The settings at the top of the script must match `source/RepDetector.mc`. Change both together.
 
-On your own lifts, use the `Trafione` count and the movement data in the [log](data.md#movement-data).
+On your own lifts, use the `Exact` count and the movement data in the [log](data.md#movement-data).
