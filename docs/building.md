@@ -112,7 +112,7 @@ Garmin Connect takes the names of the exercise, set and total fields from the Co
 
 1. Put your own app id in `manifest.xml`: 32 random hex digits. Do this before the first install, because an app with a new id starts without data.
 2. Run `./run.sh store`. It makes `bin/IronWatch.iq` with the example plan, so your own plan is not uploaded.
-3. Upload the file in the [Connect IQ developer dashboard](https://apps.garmin.com/developer/dashboard) and check "Beta App". Only you can see it.
+3. Upload the file in the [Connect IQ store](https://developer.garmin.com/connect-iq/submit-an-app/) with a free developer account and check "Beta App". Only you can see it.
 
 Use the same developer key for every upload.
 
