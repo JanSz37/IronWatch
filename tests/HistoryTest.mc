@@ -112,7 +112,7 @@ function editedHistoryIsShownAtOnce(logger as Logger) as Boolean {
     Buttons.press(nav, "+G", t + 210);
     Test.assertEqual(nav.previousResults()[0], Format.day(t) + "  75 × 9");
     TwoPlans.openOld(nav, 1, t + 300);
-    Buttons.press(nav, "GG+GGMM", t + 300);        // bench, set 1, 10 reps
+    Buttons.press(nav, "--GG+GGMM", t + 300);      // bench, set 1, 10 reps
     Test.assertEqual(nav.previousResults()[0], Format.day(t) + "  75 × 10");
     return true;
 }
@@ -152,9 +152,9 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Test.assertEqual(Buttons.selected(nav), "SESSIONS|+ New session|");
     Test.assert(!nav.workout.isOpen);
     TwoPlans.openOld(nav, 2, t + 350);
-    Buttons.press(nav, "G", t + 350);              // its only trained exercise, then the summary
+    Buttons.press(nav, "--G", t + 350);            // its only trained exercise, then the summary
     Test.assertEqual((nav.overlay as Overlay).level, SETS);
-    Buttons.press(nav, "B-G", t + 360);
+    Buttons.press(nav, "B++G", t + 360);
     Test.assertEqual((nav.overlay as Overlay).level, SUMMARY);
     Buttons.press(nav, "G", t + 370);
     Test.assertEqual(Store.ids().size(), 2);

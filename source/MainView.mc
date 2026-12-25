@@ -192,9 +192,12 @@ class MainView extends WatchUi.View {
         var first = o.pos - 1 > count - 4 ? count - 4 : o.pos - 1;
         if (first < 0) { first = 0; }
         text(dc, 31, _nav.title(o), 18, ORANGE, 140);
+        var above = _nav.actionCount(o) - first; // visible actions, with a line below them
+        var hasLine = above > 0 && above < shown;
+        if (hasLine) { box(dc, 60, 129 + (above - shown / 2.0) * 38, 140, 1.5, 0, DARK); }
         for (var i = 0; i < shown; i++) {
             var row = _nav.row(o, first + i);
-            var y = 130 + (i - (shown - 1) / 2.0) * 38;
+            var y = 130 + (i - (shown - 1) / 2.0) * 38 + (hasLine ? (i < above ? -4 : 4) : 0);
             var width = shown == 4 && (i == 0 || i == 3) ? 178 : 212;
             drawRow(dc, row, y, width, first + i == o.pos);
             target(130 - width / 2, y - 19, width, 38, KEY_GO, first + i);

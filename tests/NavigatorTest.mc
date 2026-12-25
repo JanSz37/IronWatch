@@ -35,15 +35,15 @@ function buttonsOnlyAcceptance(logger as Logger) as Boolean {
     nav.workout.setDetected(6);
     Buttons.press(nav, "GB", t + 150);             // only the skipped exercise is left
     Test.assertEqual(Buttons.selected(nav), "WHAT NEXT?|Incline dumbbells|");
-    Buttons.press(nav, "--", t + 152);
+    Buttons.press(nav, "++", t + 152);
     Test.assertEqual(Buttons.selected(nav), "WHAT NEXT?|Done|");
     Buttons.press(nav, "BB++G", t + 155);          // close it, open all exercises, bench
     Test.assertEqual(Buttons.selected(nav), "Bench press|Go here|");
-    Buttons.press(nav, "-", t + 163);
+    Buttons.press(nav, "--", t + 163);
     Test.assertEqual(Buttons.selected(nav), "Bench press|80 kg × 8|S1");
     Buttons.press(nav, "GG+F+G", t + 170);         // reps stay, weight 81.25, save
     Test.assertEqual(Buttons.selected(nav), "Bench press|81.25 kg × 8|S1");
-    Buttons.press(nav, "+G", t + 180);             // back to bench
+    Buttons.press(nav, "++G", t + 180);            // back to bench
     var s = nav.workout.active;
     Test.assertEqual(s.current, 0);
     Test.assertEqual(s.ordersFor(0).size() + 1, 3);
@@ -58,11 +58,11 @@ function buttonsOnlyAcceptance(logger as Logger) as Boolean {
     Buttons.press(nav, "G", t + 310);
     Test.assert(nav.overlay == null);
     Test.assert(nav.workout.active.isEmpty());
-    Buttons.press(nav, "BB---", t + 320);
+    Buttons.press(nav, "BB------", t + 320);
     var o = nav.overlay as Overlay;
-    Test.assertEqual(nav.row(o, 3).title, "Push A");
-    Test.assertEqual(nav.row(o, 3).detail, Format.day(t) + " · 3");
-    Buttons.press(nav, "GG", t + 330);
+    Test.assertEqual(nav.row(o, 6).title, "Push A");
+    Test.assertEqual(nav.row(o, 6).detail, Format.day(t) + " · 3");
+    Buttons.press(nav, "G--G", t + 330);
     Test.assertEqual(Buttons.selected(nav), "Bench press|81.25 kg × 8|S1");
     return true;
 }
@@ -81,7 +81,7 @@ function browsingDuringSet(logger as Logger) as Boolean {
     Test.assertEqual(nav.message as String, nav.FINISH_FIRST);
     Buttons.press(nav, "BB-G", t + 10);            // try to finish
     Test.assertEqual(nav.message as String, nav.FINISH_FIRST);
-    Buttons.press(nav, "BB----G", t + 20);         // try to quit
+    Buttons.press(nav, "BB-----G", t + 20);        // try to quit
     Test.assert(!nav.exitRequested);
     var d = nav.workout.active.draft as WorkSet;
     Test.assertEqual(nav.workout.mode(), LIVE);
@@ -108,7 +108,7 @@ function overviewKeepsCorrection(logger as Logger) as Boolean {
 function editCanBeCancelled(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var nav = new Navigator(Fixture.clean());
-    Buttons.press(nav, "GG+++++GMG-G", t);         // one set, open its edit
+    Buttons.press(nav, "GG+++++GMG--G", t);        // one set, open its edit
     Test.assertEqual((nav.overlay as Overlay).level, EDIT);
     Buttons.press(nav, "+G+BB", t + 20);           // change both values, back twice
     Test.assertEqual(Buttons.selected(nav), "Bench press|80 kg × 5|S1");
@@ -123,9 +123,10 @@ function historyEditByButtons(logger as Logger) as Boolean {
     var nav = new Navigator(Fixture.clean());
     Buttons.press(nav, "GG+++++G", t);
     Buttons.press(nav, "BB--GG", t + 20);          // new session
-    Buttons.press(nav, "BB---GGG-GG", t + 30);      // old session, bench, set 1, 4 reps
+    Buttons.press(nav, "BB------G--GG-GG", t + 30); // old session, bench, set 1, 4 reps
     Test.assertEqual(Buttons.selected(nav), "Bench press|80 kg × 4|S1");
-    Buttons.press(nav, "B-", t + 50);              // only trained exercises are listed
+    Test.assertEqual(nav.rowCount(nav.overlay as Overlay), 1);
+    Buttons.press(nav, "B++", t + 50);             // only trained exercises are listed
     Test.assertEqual(Buttons.selected(nav), "EXERCISES|Summary|");
     Buttons.press(nav, "BB", t + 55);
     Test.assert(nav.overlay == null);
@@ -179,7 +180,7 @@ function fineStepIsTemporary(logger as Logger) as Boolean {
     Buttons.press(nav, "FGF+", t + 20);            // no fine step during a set or for reps
     Test.assert(!nav.fine);
     Test.assertEqual((nav.workout.active.draft as WorkSet).reps, 1);
-    Buttons.press(nav, "GMG-GFGF-", t + 30);       // edit: weight only
+    Buttons.press(nav, "GMG--GFGF-", t + 30);      // edit: weight only
     Test.assertEqual(Format.kg((nav.overlay as Overlay).steps), "82");
     Buttons.press(nav, "G", t + 50);
     Test.assert(!nav.fine);

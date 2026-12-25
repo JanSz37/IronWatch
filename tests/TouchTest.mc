@@ -71,7 +71,7 @@ function ringFollowsTheMode(logger as Logger) as Boolean {
     Finger.turn(touch, 0, 100);
     Test.assertEqual(d.reps, 8);
     Test.assertEqual(nav.workout.active.sets.size(), 0); // turning never saves
-    Buttons.press(nav, "GMG-G", t + 10);           // edit the saved set
+    Buttons.press(nav, "GMG--G", t + 10);          // edit the saved set
     Finger.turn(touch, 0, -40);
     Test.assertEqual((nav.overlay as Overlay).reps, 5);
     return true;

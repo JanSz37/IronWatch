@@ -68,6 +68,9 @@ class Navigator {
     private const ROW_EXIT = -4;
     private const ROW_PHONE = -5;
     const PHONE_ROW = "+ Add on phone";
+    private const FINISH_ROW = "Finish workout";
+    private const DONE_ROW = "Done";
+    private const SUMMARY_ROW = "Summary";
 
     var workout as Workout;
     var motion as Motion;
@@ -287,8 +290,8 @@ class Navigator {
         if (o.level == SESSIONS) {
             selectSession(o.pos, now);
         } else if (o.level == CONFIRM_NEW) {
-            if (o.pos == workout.plans.size()) { openSessions(null); }
-            else if (workout.newSession(now, o.pos)) {
+            if (o.pos == 0) { openSessions(null); }
+            else if (workout.newSession(now, o.pos - 1)) {
                 history.reset();
                 history.suggestWeights();
                 overlay = null;
@@ -311,14 +314,14 @@ class Navigator {
             if (o.pos == 0) { motion.toggleDiagnostics(); }
         } else if (isActive && o.pos == 0) {
             train(o.exercise, now);
-        } else if (isActive && o.pos == rowCount(o) - 1) {
+        } else if (isActive && o.pos == 1) {
             if (workout.toggleOneHanded(o.exercise, now)) {
                 history.restoreWeight(o.exercise);
                 train(o.exercise, now);
             } else { message = FINISH_FIRST; }
         } else {
             var orders = o.session.ordersFor(o.exercise);
-            var index = isActive ? o.pos - 1 : o.pos;
+            var index = o.pos - actionCount(o);
             if (index >= orders.size()) { openExercises(o.session, o.exercise); return; }
             var item = o.session.sets[orders[index] - 1];
             var edit = new Overlay(EDIT, o.session, o.exercise, index);
@@ -332,18 +335,18 @@ class Navigator {
     }
 
     private function selectExercise(o as Overlay, isActive as Boolean, now as Number) as Void {
-        var listed = exercisesOn(o);
-        var extraRow = o.pos - listed.size(); // rows below the exercises
-        if (extraRow < 0) {
-            var exercise = listed[o.pos];
+        var actions = actionsOn(o);
+        var action = o.pos < actions.size() ? actions[o.pos] : "";
+        if (o.pos >= actions.size()) {
+            var exercise = exercisesOn(o)[o.pos - actions.size()];
             if (o.level != EXERCISES) { train(exercise, now); }
             else if (isActive && exercise != o.session.current && o.session.ordersFor(exercise).size() == 0) { train(exercise, now); }
             else { overlay = new Overlay(SETS, o.session, exercise, 0); }
         } else if (o.level == EXERCISES) {
-            overlay = new Overlay(extraRow == 0 ? SUMMARY : CONFIRM_DELETE, o.session, 0, 0);
-        } else if (o.level == NEXT && extraRow == 0) {
+            overlay = new Overlay(action.equals(SUMMARY_ROW) ? SUMMARY : CONFIRM_DELETE, o.session, 0, 0);
+        } else if (action.equals(PHONE_ROW)) {
             openPhone();
-        } else if (extraRow == 1 && o.session.trained().size() > 0) {
+        } else if (action.equals(DONE_ROW)) {
             overlay = new Overlay(DONE, o.session, 0, 0);
         } else {
             openFinish(now);
@@ -356,7 +359,7 @@ class Navigator {
             overlay = null; // back to the workout
         } else if (entry > 0) {
             var s = workout.session(_ids[entry]);
-            if (s != null) { openExercises(s, s.trained().size() == 0 ? 0 : s.trained()[0]); }
+            if (s != null) { openExercises(s, -1); }
         } else if (entry == ROW_PHONE) {
             openPhone();
         } else if (entry == ROW_DIAGNOSTICS) {
@@ -365,7 +368,7 @@ class Navigator {
             overlay = null;
             message = FINISH_FIRST;
         } else if (entry == ROW_NEW) {
-            overlay = new Overlay(CONFIRM_NEW, workout.active, 0, workout.nextPlan());
+            overlay = new Overlay(CONFIRM_NEW, workout.active, 0, workout.nextPlan() + 1);
         } else if (entry == ROW_FINISH) {
             openFinish(now);
         } else {
@@ -424,7 +427,7 @@ class Navigator {
     private function openExercises(session as Session, exercise as Number) as Void {
         var o = new Overlay(EXERCISES, session, exercise, 0);
         var listed = exercisesOn(o);
-        o.pos = exercise < 0 ? listed.size() : workout.clamp(listed.indexOf(exercise), listed.size());
+        o.pos = exercise < 0 ? 0 : actionCount(o) + workout.clamp(listed.indexOf(exercise), listed.size() - 1);
         overlay = o;
     }
 
@@ -433,11 +436,34 @@ class Navigator {
         var s = workout.active;
         var o = new Overlay(NEXT, s, 0, 0);
         var listed = exercisesOn(o);
-        if (listed.size() == 0 || listed[0] >= s.extraFrom) { o.pos = rowCount(o) - 1; }
+        var above = actionCount(o);
+        o.pos = listed.size() == 0 || listed[0] >= s.extraFrom ? above - 1 : above;
         for (var i = 0; i < listed.size(); i++) {
-            if (listed[i] > s.slots[s.current] && listed[i] < s.extraFrom) { o.pos = i; break; }
+            if (listed[i] > s.slots[s.current] && listed[i] < s.extraFrom) { o.pos = above + i; break; }
         }
         overlay = o;
+    }
+
+    //! Rows that do something, above the exercises, sets or plans of a list. The lists grow, so these stay at the top.
+    private function actionsOn(o as Overlay) as Array<String> {
+        var s = o.session;
+        var isActive = s.id == workout.active.id;
+        if (o.level == CONFIRM_NEW) { return ["Back"] as Array<String>; }
+        if (o.level == EXERCISES && !isActive) { return [SUMMARY_ROW, "Delete session"] as Array<String>; }
+        if (o.level == NEXT) {
+            return (s.trained().size() > 0 ? [PHONE_ROW, DONE_ROW, FINISH_ROW] : [PHONE_ROW, FINISH_ROW]) as Array<String>;
+        }
+        if (o.level == SETS && isActive) {
+            var go = o.exercise != s.current ? "Go here" : (workout.mode() == LIVE ? "Back to set" : "Continue");
+            return [go, "One-handed"] as Array<String>;
+        }
+        return [] as Array<String>;
+    }
+
+    //! How many rows are above the line that separates actions from the things listed below. Zero means no line.
+    function actionCount(o as Overlay) as Number {
+        if (o.level == SESSIONS) { return _sessionList.size() - (_ids.size() - 1); }
+        return o.level == DIAGNOSTICS ? 2 : actionsOn(o).size();
     }
 
     //! Exercises shown on a list: all of the active session, or only the ones that fit the list.
@@ -456,8 +482,8 @@ class Navigator {
         _ids = Store.ids();
         _sessionRows = {} as Dictionary<Number, Row>;
         _sessionList = (workout.isOpen ? [0, ROW_FINISH, ROW_NEW] : [ROW_NEW]) as Array<Number>;
-        for (var i = 1; i < _ids.size(); i++) { _sessionList.add(i); }
         _sessionList.addAll([ROW_PHONE, ROW_DIAGNOSTICS, ROW_EXIT] as Array<Number>);
+        for (var i = 1; i < _ids.size(); i++) { _sessionList.add(i); }
         var pos = _sessionList.indexOf(id == null ? ROW_NEW : _ids.indexOf(id));
         overlay = new Overlay(SESSIONS, workout.active, 0, pos < 0 ? 0 : pos);
     }
@@ -476,52 +502,42 @@ class Navigator {
 
     function rowCount(o as Overlay) as Number {
         if (o.level == SESSIONS) { return _sessionList.size(); }
-        if (o.level == EXERCISES) {
-            return exercisesOn(o).size() + (o.session.id == workout.active.id ? 0 : 2); // old sessions: summary, delete
-        }
-        if (o.level == DONE) { return exercisesOn(o).size(); }
-        if (o.level == NEXT) { return exercisesOn(o).size() + (o.session.trained().size() > 0 ? 3 : 2); }
+        if (o.level == EXERCISES || o.level == NEXT || o.level == DONE) { return actionCount(o) + exercisesOn(o).size(); }
         if (o.level == CONFIRM_DELETE || o.level == SHORT) { return 2; }
         if (o.level == CONFIRM_NEW) { return workout.plans.size() + 1; }
         if (o.level == SUMMARY) { return o.session.trained().size() + 1; }
         if (o.level == DIAGNOSTICS) { return o.session.sets.size() + 2; }
         var count = o.session.ordersFor(o.exercise).size();
-        return o.session.id == workout.active.id ? count + 2 : (count == 0 ? 1 : count);
+        return o.session.id == workout.active.id ? actionCount(o) + count : (count == 0 ? 1 : count);
     }
 
     function row(o as Overlay, i as Number) as Row {
         if (o.level == SESSIONS) {
             var entry = _sessionList[i];
             if (entry >= 0) { return sessionRow(entry); }
-            return new Row((["+ New session", "Finish workout", "Diagnostics", "Exit", "My exercises"] as Array<String>)[-1 - entry], "", false);
+            return new Row((["+ New session", FINISH_ROW, "Diagnostics", "Exit", "My exercises"] as Array<String>)[-1 - entry], "", false);
         }
         if (o.level == CONFIRM_NEW) {
-            return new Row(i == workout.plans.size() ? "Back" : workout.plans[i]["name"] as String, "", false);
+            return new Row(i == 0 ? "Back" : workout.plans[i - 1]["name"] as String, "", false);
         }
         if (o.level == SHORT) { return new Row(i == 0 ? "Save to Garmin" : "Do not save", "", false); }
         var s = o.session;
         if (o.level == DIAGNOSTICS) { return diagnosticsRow(s, i); }
         var isActive = s.id == workout.active.id;
         if (o.level == CONFIRM_DELETE) { return new Row(i == 0 ? "Back" : "Delete", "", false); }
+        var actions = actionsOn(o);
+        if (i < actions.size()) {
+            if (o.level != SETS) { return new Row(actions[i], "", false); }
+            return i == 0 ? new Row(actions[i], "", o.exercise == s.current) : new Row(actions[i], s.oneHanded[o.exercise] ? "YES" : "NO", false);
+        }
+        var n = i - actions.size();
         if (o.level == EXERCISES || o.level == NEXT || o.level == DONE) {
-            var listed = exercisesOn(o);
-            if (i < listed.size()) {
-                var exercise = listed[i];
-                var detail = o.level != NEXT ? s.ordersFor(exercise).size().toString() : (exercise < s.extraFrom ? "" : "+");
-                return new Row(s.exerciseNames[exercise], detail, isActive && exercise == s.current);
-            }
-            if (o.level == EXERCISES) { return new Row(i == listed.size() ? "Summary" : "Delete session", "", false); }
-            return new Row(i == rowCount(o) - 1 ? "Finish workout" : (i == listed.size() ? PHONE_ROW : "Done"), "", false);
+            var exercise = exercisesOn(o)[n];
+            var detail = o.level != NEXT ? s.ordersFor(exercise).size().toString() : (exercise < s.extraFrom ? "" : "+");
+            return new Row(s.exerciseNames[exercise], detail, isActive && exercise == s.current);
         }
-        if (isActive && i == 0) {
-            var isCurrent = o.exercise == s.current;
-            var text = !isCurrent ? "Go here" : (workout.mode() == LIVE ? "Back to set" : "Continue");
-            return new Row(text, "", isCurrent);
-        }
-        if (isActive && i == rowCount(o) - 1) { return new Row("One-handed", s.oneHanded[o.exercise] ? "YES" : "NO", false); }
         var orders = s.ordersFor(o.exercise);
         if (orders.size() == 0) { return new Row("No sets", "", false); }
-        var n = isActive ? i - 1 : i;
         var item = s.sets[orders[n] - 1];
         return new Row(Format.kg(item.steps) + " kg × " + Format.reps(item), "S" + (n + 1), false);
     }

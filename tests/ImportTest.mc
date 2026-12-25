@@ -118,7 +118,7 @@ function appStartsWithSessions(logger as Logger) as Boolean {
     Buttons.press(nav, "G", t + 41);
     Test.assert(nav.overlay == null);
     TwoPlans.finish(nav, t + 50);
-    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Upper" + Format.day(t) + " · 1,My exercises,Diagnostics,Exit");
+    Test.assertEqual(WithExtras.titles(nav), ">+ New session,My exercises,Diagnostics,Exit,Upper" + Format.day(t) + " · 1");
     Buttons.press(nav, "G", t + 60);
     Test.assertEqual(Buttons.selected(nav), "NEW SESSION|Lower|");
     Buttons.press(nav, "BB", t + 61);
@@ -143,7 +143,7 @@ function importWorksInTheBackground(logger as Logger) as Boolean {
     var nav = TwoPlans.clean();
     TwoPlans.add(nav, 320, 8, t);
     TwoPlans.finish(nav, t + 100);
-    Buttons.press(nav, "-", t + 110);              // the recorded session is selected
+    Buttons.press(nav, "----", t + 110);           // the recorded session is selected
     var row = Buttons.selected(nav);
     var sets = [{ "id" => "bench", "sets" => [[75, 5]] }];
     nav.importer = new Import({ "sessions" => [

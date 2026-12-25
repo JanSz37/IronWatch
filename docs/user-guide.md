@@ -36,10 +36,12 @@ The app opens on `SESSIONS`. It never starts a workout by itself.
 | Plan name with `Now` | The open session. Select it to continue. Shown only if one is open. |
 | `Finish workout` | Summary of the open session. Shown only if one is open. |
 | `+ New session` | Start a session |
-| Plan name with `12 Mar · 14` | An older session: date and number of sets |
 | `My exercises` | [Add your own exercises](#your-own-exercises) on the phone |
 | `Diagnostics` | See [Diagnostics](#diagnostics) |
 | `Exit` | Close the app. The open session stays open. |
+| Plan name with `12 Mar · 14` | An older session: date and number of sets |
+
+In every list, rows that do something are at the top, above a thin line. Sessions, exercises, sets and plans are below it.
 
 BACK on this list returns to the open session. With no open session, BACK closes the app.
 
@@ -91,11 +93,11 @@ One-handed and normal sets are kept apart. Only the last 30 sessions are searche
 
 `WHAT NEXT?` opens after `BACK: next exercise`.
 
-- Exercises you have not done. The next one in the plan is preselected.
-- Rows marked `+` are **extra** exercises, including replacements.
 - `+ Add on phone`: [your own exercises](#your-own-exercises).
 - `Done`: the exercises you did, with set counts. Pick one to do more sets.
 - `Finish workout`.
+- Below the line, exercises you have not done. The next one in the plan is preselected, so START goes straight to it.
+- Rows marked `+` are **extra** exercises, including replacements.
 
 BACK returns to the current exercise.
 
@@ -182,7 +184,7 @@ The report is not part of Garmin Connect and nothing is stored: open it from the
 
 You cannot delete the open session. Finish it first. Deleting is permanent. Single sets cannot be deleted.
 
-For older sessions you also find `Summary` in the exercise list.
+An older session opens with `Summary` selected.
 
 ## Diagnostics
 

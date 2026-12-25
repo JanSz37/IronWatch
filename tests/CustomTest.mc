@@ -100,6 +100,6 @@ function phoneRowIsOnBothLists(logger as Logger) as Boolean {
     Test.assertEqual(nav.message as String, "No phone"); // tests have none
     nav.overlay = null;
     Buttons.press(nav, "GG+B", Fixture.T0 + 200);
-    Test.assertEqual(WithExtras.titles(nav), ">OHP,+ Add on phone,Done,Finish workout");
+    Test.assertEqual(WithExtras.titles(nav), "+ Add on phone,Done,Finish workout,>OHP");
     return true;
 }

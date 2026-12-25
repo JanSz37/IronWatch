@@ -76,7 +76,7 @@ function oneHandedSetCanBeEdited(logger as Logger) as Boolean {
     var nav = new Navigator(Fixture.clean());
     OneHand.enable(nav, t);
     Buttons.press(nav, "GG+++++GG++++++G", t + 10);
-    Buttons.press(nav, "BG-", t + 40);
+    Buttons.press(nav, "BG--", t + 40);
     Test.assertEqual(Buttons.selected(nav), "Bench press|80 kg × R5 L6|S1");
     Buttons.press(nav, "G+G-G+G", t + 50);         // right 6, left 5, weight 81
     Test.assertEqual(Buttons.selected(nav), "Bench press|81 kg × R6 L5|S1");
