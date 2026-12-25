@@ -1,7 +1,121 @@
 {
+  "remove": [1798148271, 1798150024, 1798151331],
   "sessions": [
     {
+      "startedAt": 1796799240,
+      "date": "2026-12-09",
+      "plan": "Lower",
+      "exercises": [
+        { "id": "leg-press", "sets": [[180, 6], [180, 4]] },
+        { "id": "leg-extension", "sets": [[85, 5], [85, 5], [80, 5]] },
+        { "id": "adductor", "sets": [[80, 7], [80, 5], [70, 4]] },
+        { "id": "leg-curl", "sets": [[45, 8], [45, 6], [40, 6]] },
+        { "id": "ab-crunch", "sets": [[47.5, 6], [42.5, 6], [42.5, 5]] },
+        { "id": "hack-calf-raise", "sets": [[100, 10], [100, 5], [80, 8]] }
+      ]
+    },
+    {
+      "startedAt": 1796887860,
+      "date": "2026-12-10",
+      "plan": "Upper",
+      "exercises": [
+        { "id": "incline-smith", "sets": [[52.5, 6], [47.5, 6], [42.5, 7]] },
+        { "id": "lat-pulldown", "sets": [[80, 6], [75, 6], [70, 6]] },
+        { "id": "pec-deck", "sets": [[52, 6], [45, 5], [39, 7]] },
+        { "id": "high-row", "sets": [[80, 5], [80, 4]] },
+        { "id": "chest-press-tg", "sets": [[72.5, 4], [72.5, 3]] },
+        { "id": "t-bar", "sets": [[47.5, 9], [47.5, 6], [40, 8]] },
+        { "id": "overhead-press", "sets": [[48, 2], [44, 4], [40, 6]] },
+        { "id": "lateral-raise", "sets": [[18, 9], [18, 8], [16, 10]] },
+        { "id": "preacher-curl", "sets": [[30, 7], [27.5, 7], [25, 7], [22.5, 10]] },
+        { "id": "cuffed-triceps", "sets": [[15, 12, 15], [17.5, 6, 7], [17.5, 4, 5]] },
+        { "id": "reverse-curl", "sets": [[25, 8], [20, 9]] }
+      ]
+    },
+    {
+      "startedAt": 1797151260,
+      "date": "2026-12-13",
+      "plan": "Lower",
+      "exercises": [
+        { "id": "leg-press", "sets": [[180, 7], [180, 5]] },
+        { "id": "leg-curl", "sets": [[45, 8], [45, 7], [40, 7]] },
+        { "id": "leg-extension", "sets": [[85, 6], [85, 5], [80, 6]] },
+        { "id": "ab-crunch", "sets": [[47.5, 6], [42.5, 6], [42.5, 5]] },
+        { "id": "adductor", "sets": [[80, 7], [80, 5], [70, 5]] },
+        { "id": "hack-calf-raise", "sets": [[100, 10], [100, 6], [80, 7]] }
+      ]
+    },
+    {
+      "startedAt": 1797233460,
+      "date": "2026-12-14",
+      "plan": "Upper",
+      "note": "niewyspanie",
+      "exercises": [
+        { "id": "incline-smith", "sets": [[52.5, 5], [47.5, 6], [42.5, 6]] },
+        { "id": "lat-pulldown", "sets": [[80, 6], [75, 6], [70, 6]] },
+        { "id": "pec-deck", "sets": [[52, 6], [45, 6], [39, 7]] },
+        { "id": "t-bar", "sets": [[47.5, 8], [47.5, 6], [40, 6]] },
+        { "id": "chest-press-tg", "sets": [[72.5, 4], [72.5, 3]] },
+        { "id": "high-row", "sets": [[80, 6], [80, 3]] },
+        { "id": "overhead-press", "sets": [[44, 2], [40, 4], [40, 4]] },
+        { "id": "lateral-raise", "sets": [[16, 8], [16, 8], [16, 8]] },
+        { "id": "preacher-curl", "sets": [[30, 6], [27.5, 6], [25, 6], [22.5, 10]] },
+        { "id": "cuffed-triceps", "sets": [[15, 10, 13], [17.5, 6, 7], [17.5, 5, 7]] },
+        { "id": "reverse-curl", "sets": [[25, 9], [20, 7]] }
+      ]
+    },
+    {
+      "startedAt": 1797404160,
+      "date": "2026-12-16",
+      "plan": "Lower",
+      "exercises": [
+        { "id": "leg-extension", "sets": [[85, 6], [85, 5], [80, 5]] },
+        { "id": "leg-press", "sets": [[180, 7], [180, 5]] },
+        { "id": "leg-curl", "sets": [[45, 8], [45, 7], [40, 7]] },
+        { "id": "adductor", "sets": [[80, 7], [80, 5], [70, 7]] },
+        { "id": "ab-crunch", "sets": [[47.5, 6], [42.5, 7], [42.5, 5]] },
+        { "id": "hack-calf-raise", "sets": [[100, 11], [100, 6], [80, 7]] }
+      ]
+    },
+    {
+      "startedAt": 1797492480,
+      "date": "2026-12-17",
+      "plan": "Upper",
+      "exercises": [
+        { "id": "incline-smith", "sets": [[52.5, 6], [47.5, 7], [42.5, 7]] },
+        { "id": "lat-pulldown", "sets": [[80, 6], [75, 6], [70, 7]] },
+        { "id": "pec-deck", "sets": [[52, 7], [45, 6], [39, 7]] },
+        { "id": "t-bar", "sets": [[47.5, 8], [47.5, 6], [40, 6]] },
+        { "id": "chest-press-tg", "sets": [[72.5, 5], [72.5, 3]] },
+        { "id": "high-row", "sets": [[80, 6], [80, 3]] },
+        { "id": "overhead-press", "sets": [[48, 3], [44, 4], [40, 6]] },
+        { "id": "lateral-raise", "sets": [[16, 8], [16, 8], [16, 6]] },
+        { "id": "preacher-curl", "sets": [[30, 6], [27.5, 6], [25, 6], [22.5, 10]] },
+        { "id": "cuffed-triceps", "sets": [[17.5, 9, 8], [17.5, 6, 8], [17.5, 8, 10]] },
+        { "id": "reverse-curl", "sets": [[25, 9], [20, 6]] }
+      ]
+    },
+    {
+      "startedAt": 1797838260,
+      "date": "2026-12-21",
+      "plan": "Upper",
+      "exercises": [
+        { "id": "incline-smith", "sets": [[52.5, 5], [47.5, 6], [42.5, 7]] },
+        { "id": "lat-pulldown", "sets": [[80, 6], [75, 6], [70, 6]] },
+        { "id": "pec-deck", "sets": [[52, 6], [45, 5], [39, 6]] },
+        { "id": "t-bar", "sets": [[47.5, 8], [47.5, 6], [40, 8]] },
+        { "id": "chest-press-tg", "sets": [[72.5, 5], [72.5, 3]] },
+        { "id": "high-row", "sets": [[80, 6], [80, 4]] },
+        { "id": "overhead-press", "sets": [[48, 3], [44, 5], [40, 6]] },
+        { "id": "lateral-raise", "sets": [[16, 8], [16, 9], [14, 8]] },
+        { "id": "preacher-curl", "sets": [[30, 6], [27.5, 6], [25, 6], [22.5, 10]] },
+        { "id": "cuffed-triceps", "sets": [[17.5, 12, 13], [20, 7, 7], [20, 5, 6]] },
+        { "id": "reverse-curl", "sets": [[25, 8], [20, 8]] }
+      ]
+    },
+    {
       "startedAt": 1798045200,
+      "date": "2026-12-23",
       "plan": "Lower",
       "exercises": [
         { "id": "leg-press", "sets": [[180, 8], [180, 4]] },
@@ -14,6 +128,7 @@
     },
     {
       "startedAt": 1798131600,
+      "date": "2026-12-24",
       "plan": "Upper",
       "exercises": [
         { "id": "incline-smith", "sets": [[52.5, 6], [47.5, 7], [42.5, 7]] },

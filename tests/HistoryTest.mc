@@ -17,7 +17,9 @@ module TwoPlans {
 
     function clean() as Navigator {
         Application.Storage.clearValues();
-        return new Navigator(new Workout(plans(), Fixture.T0));
+        var w = new Workout(plans(), Fixture.T0);
+        w.isOpen = true;
+        return new Navigator(w);
     }
 
     //! Saves one set of the current exercise. Takes one minute.
@@ -32,11 +34,23 @@ module TwoPlans {
 
     //! Opens the sessions list and presses START on the row with this title.
     function pick(nav as Navigator, title as String, at as Number) as Void {
-        nav.overlay = null;
-        Buttons.press(nav, "MB", at);
+        nav.openHome();
+        Buttons.press(nav, "++++++++++++++++++++", at);
         var o = nav.overlay as Overlay;
         for (var i = 0; !nav.row(o, o.pos).title.equals(title); i++) {
             Test.assertMessage(i < 20, "no row " + title);
+            Buttons.press(nav, "-", at);
+        }
+        Buttons.press(nav, "G", at);
+    }
+
+    //! Opens the old session with this many sets.
+    function openOld(nav as Navigator, sets as Number, at as Number) as Void {
+        nav.openHome();
+        var o = nav.overlay as Overlay;
+        o.pos = 0;
+        for (var i = 0; nav.row(o, o.pos).detail.find(" · " + sets) == null; i++) {
+            Test.assertMessage(i < 20, "no session with " + sets);
             Buttons.press(nav, "-", at);
         }
         Buttons.press(nav, "G", at);
@@ -68,8 +82,8 @@ function earlierResultsMatchSetAndExercise(logger as Logger) as Boolean {
     TwoPlans.finish(nav, t + 2 * d + 200);
     Test.assertEqual(nav.workout.active.name, "Lower");
     TwoPlans.pick(nav, "+ Nowa sesja", t + 3 * d); // choose Upper instead of Lower
-    Test.assertEqual(Buttons.selected(nav), "NOWA SESJA|Upper|");
-    Buttons.press(nav, "G", t + 3 * d + 5);
+    Test.assertEqual(Buttons.selected(nav), "NOWA SESJA|Lower|");
+    Buttons.press(nav, "+G", t + 3 * d + 5);
     Test.assertEqual(nav.workout.active.name, "Upper");
 
     var one = Format.day(t);
@@ -95,9 +109,10 @@ function editedHistoryIsShownAtOnce(logger as Logger) as Boolean {
     TwoPlans.add(nav, 300, 9, t);
     TwoPlans.finish(nav, t + 100);
     TwoPlans.pick(nav, "+ Nowa sesja", t + 200);
-    Buttons.press(nav, "G", t + 210);
+    Buttons.press(nav, "+G", t + 210);
     Test.assertEqual(nav.previousResults()[0], Format.day(t) + "  75 × 9");
-    Buttons.press(nav, "MB-GGG+GGMM", t + 300);     // old session, bench, set 1, 10 reps
+    TwoPlans.openOld(nav, 1, t + 300);
+    Buttons.press(nav, "GG+GGMM", t + 300);        // bench, set 1, 10 reps
     Test.assertEqual(nav.previousResults()[0], Format.day(t) + "  75 × 10");
     return true;
 }
@@ -106,14 +121,14 @@ function editedHistoryIsShownAtOnce(logger as Logger) as Boolean {
 function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var nav = TwoPlans.clean();
-    Buttons.press(nav, "MB--G", t);
+    TwoPlans.pick(nav, "Zakończ trening", t);
     Test.assertEqual(nav.message as String, nav.NO_SETS);
     TwoPlans.add(nav, 300, 10, t);                 // 750 kg
     nav.workout.startSet(t + 240);
     nav.workout.finishSet(t + 300);
     nav.workout.adjust(10);                        // still under review
     var id = nav.workout.active.id;
-    Buttons.press(nav, "MMB--G", t + 310);
+    TwoPlans.pick(nav, "Zakończ trening", t + 310);
     var o = nav.overlay as Overlay;
     Test.assertEqual(o.level, SUMMARY);
     Test.assertEqual(o.session.sets.size(), 2);    // the reviewed set was saved
@@ -125,7 +140,7 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Buttons.press(nav, "B", t + 320);
     Test.assertEqual((nav.overlay as Overlay).level, SESSIONS);
     Test.assertEqual(nav.workout.active.id, id);
-    Buttons.press(nav, "-G-G", t + 330);           // START on an exercise page only goes to the totals
+    Buttons.press(nav, "+G-G", t + 330);           // START on an exercise page only goes to the totals
     Test.assertEqual(nav.workout.active.id, id);
     Buttons.press(nav, "G", t + 335);
     Test.assertEqual(nav.workout.active.name, "Lower");
@@ -133,8 +148,10 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Buttons.press(nav, "G", t + 340);              // a second press does nothing
     Test.assertEqual(Store.ids().size(), 2);
     Buttons.press(nav, "B", t + 345);
-    Test.assert(nav.overlay == null);
-    Buttons.press(nav, "MB-GG", t + 350);          // old session: its only trained exercise, then the summary
+    Test.assertEqual(Buttons.selected(nav), "SESJE|+ Nowa sesja|");
+    Test.assert(!nav.workout.isOpen);
+    TwoPlans.openOld(nav, 2, t + 350);
+    Buttons.press(nav, "G", t + 350);              // its only trained exercise, then the summary
     Test.assertEqual((nav.overlay as Overlay).level, SETS);
     Buttons.press(nav, "B-G", t + 360);
     Test.assertEqual((nav.overlay as Overlay).level, SUMMARY);

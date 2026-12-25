@@ -12,7 +12,9 @@ module WithExtras {
 
     function clean() as Navigator {
         Application.Storage.clearValues();
-        return new Navigator(new Workout(plan(), Fixture.T0));
+        var w = new Workout(plan(), Fixture.T0);
+        w.isOpen = true;
+        return new Navigator(w);
     }
 
     function titles(nav as Navigator) as String {
@@ -78,9 +80,11 @@ function startWeightComesFromLastTime(logger as Logger) as Boolean {
     TwoPlans.finish(nav, t + 500);
     Test.assertEqual(nav.workout.active.weights.toString(), [320, 130, 0, 0, 56].toString());
 
-    Buttons.press(nav, "+", t + 510);              // the user's own change survives a restart
+    TwoPlans.pick(nav, "+ Nowa sesja", t + 505);
+    Buttons.press(nav, "G+", t + 510);             // the user's own change survives a restart
     nav.workout.save(t + 511);
     nav = new Navigator(new Workout(WithExtras.plan(), t + 520));
+    nav.workout.isOpen = true;
     Test.assertEqual(nav.workout.active.weights[0], 324);
 
     OneHand.enable(nav, t + 530);                  // no one-handed bench yet: the weight stays
@@ -102,8 +106,10 @@ function oldSessionCanBeDeleted(logger as Logger) as Boolean {
     var first = nav.workout.active.id;
     TwoPlans.finish(nav, t + 100);
     TwoPlans.add(nav, 320, 8, t + 200);
-    TwoPlans.finish(nav, t + 300);
-    Buttons.press(nav, "MB--G--G", t + 400);       // the oldest session, delete row
+    TwoPlans.add(nav, 320, 8, t + 270);
+    TwoPlans.finish(nav, t + 350);
+    TwoPlans.openOld(nav, 1, t + 400);             // the oldest session
+    Buttons.press(nav, "--G", t + 400);
     Test.assertEqual(Buttons.selected(nav), "USUNĄĆ " + Format.day(t) + "?|Wróć|");
     Buttons.press(nav, "G", t + 410);
     Test.assertEqual(Buttons.selected(nav), "ĆWICZENIA|Podsumowanie|");
@@ -112,7 +118,6 @@ function oldSessionCanBeDeleted(logger as Logger) as Boolean {
     Test.assertEqual((nav.overlay as Overlay).level, SESSIONS);
     Test.assertEqual(Store.ids().size(), 2);
     Test.assert(Store.load(first) == null);
-    Buttons.press(nav, "B", t + 430);
     Test.assertEqual(nav.previousResults().size(), 1);
     Test.assert(!nav.workout.deleteSession(nav.workout.active.id));
     Test.assertEqual((new Workout(WithExtras.plan(), t + 440)).active.id, nav.workout.active.id);

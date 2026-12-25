@@ -7,6 +7,8 @@ class Workout {
     const MAX_REPS = 999;
 
     var active as Session;
+    //! False when the active session is only a placeholder, not yet chosen by the user.
+    var isOpen as Boolean = false;
     //! True when the last write failed. Data is then only in memory.
     var saveFailed as Boolean = false;
     //! Lines for the log file: a second copy of every saved set and edit, outside app storage.
@@ -36,6 +38,7 @@ class Workout {
             d.endedAt = max(active.savedAt, d.startedAt);
             save(now);
         }
+        isOpen = !active.isEmpty();
     }
 
     function mode() as Mode {
@@ -59,6 +62,7 @@ class Workout {
         var d = new WorkSet(active.current, active.weights[active.current], now);
         if (active.oneHanded[active.current]) { d.hand = RIGHT; }
         active.draft = d;
+        isOpen = true;
         save(now);
         return true;
     }
@@ -131,9 +135,9 @@ class Workout {
         return -1;
     }
 
-    //! The plan that follows the current one, so Upper and Lower alternate.
+    //! The plan to offer next, so Upper and Lower alternate. A placeholder already has it.
     function nextPlan() as Number {
-        return (planIndex() + 1) % plans.size();
+        return isOpen ? (planIndex() + 1) % plans.size() : max(planIndex(), 0);
     }
 
     //! Starts a new session and keeps the previous one in history, unless it is empty.
@@ -149,6 +153,7 @@ class Workout {
             return false;
         }
         if (previous.isEmpty() && previous.id != active.id) { Store.remove(previous.id); }
+        isOpen = true;
         journal.add(Lang.format("NEW;$1$;$2$;$3$", [active.id, active.name, ids.size() + 1]));
         return true;
     }

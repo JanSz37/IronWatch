@@ -96,7 +96,7 @@ function oneHandedHistoryIsSeparate(logger as Logger) as Boolean {
     Buttons.press(nav, "GG+++++GG++++++G", t + 110);
     TwoPlans.finish(nav, t + 200);
     TwoPlans.pick(nav, "+ Nowa sesja", t + d);
-    Buttons.press(nav, "G", t + d);
+    Buttons.press(nav, "+G", t + d);
     Test.assert(!nav.workout.active.oneHanded[0]); // a new session starts with both hands
     Test.assertEqual(nav.previousResults().toString(), [Format.day(t) + "  80 × 8"].toString());
     OneHand.enable(nav, t + d + 10);

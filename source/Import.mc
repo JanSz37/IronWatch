@@ -1,13 +1,20 @@
 import Toybox.Application;
 import Toybox.Lang;
 
-//! Adds sessions from history.json to the watch, each one only once.
+//! Adds sessions from history.json to the watch, and removes the listed ones, each only once.
 //! A set is [kg, reps] or [kg, right, left]. Set times are unknown, so all equal the session start.
 module Import {
     //! Returns false when any session could not be read or saved.
     function run(raw as Dictionary, workout as Workout) as Boolean {
         var done = Application.Storage.getValue("imported") as Array<Number>?;
         if (done == null) { done = [] as Array<Number>; }
+        var remove = raw.hasKey("remove") ? raw["remove"] as Array<Number> : [] as Array<Number>;
+        for (var i = 0; i < remove.size(); i++) {
+            if (done.indexOf(remove[i]) < 0 && workout.deleteSession(remove[i])) {
+                done.add(remove[i]);
+                Store.put("imported", done as Application.Storage.ValueType);
+            }
+        }
         var sessions = raw["sessions"] as Array<Dictionary>;
         var isComplete = true;
         for (var i = 0; i < sessions.size(); i++) {

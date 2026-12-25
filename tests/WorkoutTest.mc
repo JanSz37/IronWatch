@@ -19,7 +19,9 @@ module Fixture {
 
     function clean() as Workout {
         Application.Storage.clearValues();
-        return new Workout(plan(), T0);
+        var w = new Workout(plan(), T0);
+        w.isOpen = true;                           // as if the user had started a session
+        return w;
     }
 
     //! Does one set up to the review screen.

@@ -53,15 +53,15 @@ function buttonsOnlyAcceptance(logger as Logger) as Boolean {
 
     nav = new Navigator(new Workout(Fixture.plan(), t + 300));
     Test.assertEqual(nav.workout.active.sets.size(), 3);
-    Buttons.press(nav, "BB-G", t + 300);           // sessions, new session
+    Buttons.press(nav, "BB--G", t + 300);          // sessions, new session
     Test.assertEqual(Buttons.selected(nav), "NOWA SESJA|Push A|");
     Buttons.press(nav, "G", t + 310);
     Test.assert(nav.overlay == null);
     Test.assert(nav.workout.active.isEmpty());
-    Buttons.press(nav, "BB-", t + 320);
+    Buttons.press(nav, "BB---", t + 320);
     var o = nav.overlay as Overlay;
-    Test.assertEqual(nav.row(o, 1).title, "Push A");
-    Test.assertEqual(nav.row(o, 1).detail, Format.day(t) + " · 3");
+    Test.assertEqual(nav.row(o, 3).title, "Push A");
+    Test.assertEqual(nav.row(o, 3).detail, Format.day(t) + " · 3");
     Buttons.press(nav, "GG", t + 330);
     Test.assertEqual(Buttons.selected(nav), "Ławka płaska|81,25 kg × 8|S1");
     return true;
@@ -76,10 +76,10 @@ function browsingDuringSet(logger as Logger) as Boolean {
     Buttons.press(nav, "M-G", t + 1);              // try to switch exercise
     Test.assert(nav.overlay == null);
     Test.assertEqual(nav.message as String, nav.FINISH_FIRST);
-    Buttons.press(nav, "BB-G", t + 5);             // try to start a new session
+    Buttons.press(nav, "BB--G", t + 5);            // try to start a new session
     Test.assert(nav.overlay == null);
     Test.assertEqual(nav.message as String, nav.FINISH_FIRST);
-    Buttons.press(nav, "BB--G", t + 10);           // try to finish
+    Buttons.press(nav, "BB-G", t + 10);            // try to finish
     Test.assertEqual(nav.message as String, nav.FINISH_FIRST);
     Buttons.press(nav, "BB----G", t + 20);         // try to quit
     Test.assert(!nav.exitRequested);
@@ -122,8 +122,8 @@ function historyEditByButtons(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var nav = new Navigator(Fixture.clean());
     Buttons.press(nav, "GG+++++G", t);
-    Buttons.press(nav, "BB-GG", t + 20);           // new session
-    Buttons.press(nav, "BB-GGG-GG", t + 30);       // old session, bench, set 1, 4 reps
+    Buttons.press(nav, "BB--GG", t + 20);          // new session
+    Buttons.press(nav, "BB---GGG-GG", t + 30);      // old session, bench, set 1, 4 reps
     Test.assertEqual(Buttons.selected(nav), "Ławka płaska|80 kg × 4|S1");
     Buttons.press(nav, "B-", t + 50);              // only trained exercises are listed
     Test.assertEqual(Buttons.selected(nav), "ĆWICZENIA|Podsumowanie|");

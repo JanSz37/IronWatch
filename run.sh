@@ -6,6 +6,7 @@
 #   backup   copy encrypted app data from the watch to ./backup
 set -euo pipefail
 cd "$(dirname "$0")"
+ROOT=$PWD
 DEVICE=fenix7xpro
 CIQ=~/.Garmin/ConnectIQ
 SDK="$(cat "$CIQ/current-sdk.cfg")bin"
@@ -45,9 +46,9 @@ if ! tasklist.exe | grep -qi '^simulator.exe'; then
     sleep 12
 fi
 if [ "$MODE" = test ]; then
-    LOG=$(timeout 60 cmd.exe /c "$WIN_SDK\\monkeydo.bat" "$PRG" $DEVICE /t 2>&1 | tr -d '\r') || true
-    echo "$LOG"
-    grep -q '^PASSED' <<< "$LOG"
+    # Printed line by line, so a hang shows which test caused it.
+    timeout 60 cmd.exe /c "$WIN_SDK\\monkeydo.bat" "$PRG" $DEVICE /t 2>&1 | tr -d '\r' | tee "$ROOT/bin/test.log" || true
+    grep -q '^PASSED' "$ROOT/bin/test.log"
 else
     cmd.exe /c "$WIN_SDK\\monkeydo.bat" "$PRG" $DEVICE
 fi

@@ -58,6 +58,10 @@ class Navigator {
     const FINISH_FIRST = "Zakończ serię";
     const NO_SPACE = "Brak miejsca";
     const NO_SETS = "Brak serii";
+    private const ROW_NEW = -1;
+    private const ROW_FINISH = -2;
+    private const ROW_DIAGNOSTICS = -3;
+    private const ROW_EXIT = -4;
 
     var workout as Workout;
     var motion as Motion;
@@ -69,6 +73,8 @@ class Navigator {
     //! True when weight changes by 0.25 kg instead of 1 kg.
     var fine as Boolean = false;
     private var _ids as Array<Number> = [] as Array<Number>;
+    //! Rows of the sessions list: a position in _ids, or one of the negative row codes.
+    private var _sessionList as Array<Number> = [] as Array<Number>;
     private var _sessionRows as Dictionary<Number, Row> = {} as Dictionary<Number, Row>;
 
     function initialize(workout_ as Workout) {
@@ -86,7 +92,8 @@ class Navigator {
         var o = overlay;
         if (key == KEY_OVERVIEW) {
             if (o == null) { openExercises(workout.active, workout.active.current); }
-            else { overlay = o.parent; }
+            else if (o.parent != null) { overlay = o.parent; }
+            else { close(); }
         } else if (key == KEY_FINE) {
             if (isWeight()) {
                 fine = !fine;
@@ -140,6 +147,16 @@ class Navigator {
         return d != null ? d.currentReps() : workout.active.weights[workout.active.current];
     }
 
+    //! The first screen of the app.
+    function openHome() as Void {
+        openSessions(workout.isOpen ? workout.active.id : null);
+    }
+
+    //! Leaves the lists. Without an open session there is no training to return to.
+    private function close() as Void {
+        if (workout.isOpen) { overlay = null; } else { openSessions(null); }
+    }
+
     private function pressTraining(key as Key, now as Number) as Void {
         var mode = workout.mode();
         if (key == KEY_PLUS || key == KEY_MINUS) {
@@ -189,10 +206,12 @@ class Navigator {
         if (key == KEY_PLUS) { turn(-1); }
         else if (key == KEY_MINUS) { turn(1); }
         else if (key == KEY_GO) { select(o, now); }
-        else if (o.level == SESSIONS) { overlay = null; }
+        else if (o.level == SESSIONS) {
+            if (workout.isOpen) { overlay = null; } else { exitRequested = true; }
+        }
         else if (o.level == EXERCISES) { openSessions(o.session.id); }
         else if (o.level == SETS) { openExercises(o.session, o.exercise); }
-        else if (o.level == SUMMARY && o.justFinished) { overlay = null; }
+        else if (o.level == SUMMARY && o.justFinished) { openSessions(null); }
         else if (o.level == SUMMARY && o.session.id != workout.active.id) { openExercises(o.session, -1); }
         else if (o.level == CONFIRM_DELETE) { openExercises(o.session, -1); }
         else if (o.level == NEXT) { overlay = null; }
@@ -266,17 +285,20 @@ class Navigator {
     }
 
     private function selectSession(pos as Number, now as Number) as Void {
-        if (pos < _ids.size()) {
-            var s = workout.session(_ids[pos]);
-            if (s != null) { openExercises(s, pos == 0 || s.trained().size() == 0 ? s.current : s.trained()[0]); }
-        } else if (pos == _ids.size() + 2) {
+        var entry = _sessionList[pos];
+        if (entry == 0) {
+            overlay = null; // back to the workout
+        } else if (entry > 0) {
+            var s = workout.session(_ids[entry]);
+            if (s != null) { openExercises(s, s.trained().size() == 0 ? 0 : s.trained()[0]); }
+        } else if (entry == ROW_DIAGNOSTICS) {
             overlay = new Overlay(DIAGNOSTICS, workout.active, 0, 0);
         } else if (workout.mode() == LIVE) {
             overlay = null;
             message = FINISH_FIRST;
-        } else if (pos == _ids.size()) {
+        } else if (entry == ROW_NEW) {
             overlay = new Overlay(CONFIRM_NEW, workout.active, 0, workout.nextPlan());
-        } else if (pos == _ids.size() + 1) {
+        } else if (entry == ROW_FINISH) {
             openFinish(now);
         } else {
             exitRequested = true;
@@ -295,6 +317,7 @@ class Navigator {
         if (!workout.newSession(now, workout.nextPlan())) { message = NO_SPACE; return; }
         history.reset();
         history.suggestWeights();
+        workout.isOpen = false;
         o.justFinished = true;
         feedback = ACTION;
     }
@@ -340,8 +363,11 @@ class Navigator {
     private function openSessions(id as Number?) as Void {
         _ids = Store.ids();
         _sessionRows = {} as Dictionary<Number, Row>;
-        var pos = id == null ? _ids.size() : _ids.indexOf(id);
-        overlay = new Overlay(SESSIONS, workout.active, 0, workout.clamp(pos, _ids.size()));
+        _sessionList = (workout.isOpen ? [0, ROW_FINISH, ROW_NEW] : [ROW_NEW]) as Array<Number>;
+        for (var i = 1; i < _ids.size(); i++) { _sessionList.add(i); }
+        _sessionList.addAll([ROW_DIAGNOSTICS, ROW_EXIT] as Array<Number>);
+        var pos = _sessionList.indexOf(id == null ? ROW_NEW : _ids.indexOf(id));
+        overlay = new Overlay(SESSIONS, workout.active, 0, pos < 0 ? 0 : pos);
     }
 
     function title(o as Overlay) as String {
@@ -356,7 +382,7 @@ class Navigator {
     }
 
     function rowCount(o as Overlay) as Number {
-        if (o.level == SESSIONS) { return _ids.size() + 4; }
+        if (o.level == SESSIONS) { return _sessionList.size(); }
         if (o.level == EXERCISES) {
             return exercisesOn(o).size() + (o.session.id == workout.active.id ? 0 : 2); // old sessions: summary, delete
         }
@@ -372,8 +398,9 @@ class Navigator {
 
     function row(o as Overlay, i as Number) as Row {
         if (o.level == SESSIONS) {
-            if (i < _ids.size()) { return sessionRow(i); }
-            return new Row((["+ Nowa sesja", "Zakończ trening", "Diagnostyka", "Wyjdź"] as Array<String>)[i - _ids.size()], "", false);
+            var entry = _sessionList[i];
+            if (entry >= 0) { return sessionRow(entry); }
+            return new Row((["+ Nowa sesja", "Zakończ trening", "Diagnostyka", "Wyjdź"] as Array<String>)[-1 - entry], "", false);
         }
         if (o.level == CONFIRM_NEW) {
             return new Row(i == workout.plans.size() ? "Wróć" : workout.plans[i]["name"] as String, "", false);
