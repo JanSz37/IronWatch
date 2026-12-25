@@ -46,9 +46,20 @@ if ! tasklist.exe | grep -qi '^simulator.exe'; then
     sleep 12
 fi
 if [ "$MODE" = test ]; then
-    # Printed line by line, so a hang shows which test caused it.
-    timeout 60 cmd.exe /c "$WIN_SDK\\monkeydo.bat" "$PRG" $DEVICE /t 2>&1 | tr -d '\r' | tee "$ROOT/bin/test.log" || true
-    grep -q '^PASSED' "$ROOT/bin/test.log"
+    # The result line ends the wait. The full storage test alone takes most of the time.
+    LOG="$ROOT/bin/test.log"; : > "$LOG"
+    cmd.exe /c "$WIN_SDK\\monkeydo.bat" "$PRG" $DEVICE /t > "$LOG" 2>&1 &
+    for _ in $(seq 180); do
+        grep -qE '^(PASSED|FAILED)' "$LOG" && break
+        kill -0 $! 2>/dev/null || break
+        sleep 0.5
+    done
+    tr -d '\r' < "$LOG"
+    powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" |
+        Where-Object { \$_.CommandLine -match 'MonkeyDoDeux.*IronLog-test' } |
+        ForEach-Object { Get-CimInstance Win32_Process -Filter \"ParentProcessId=\$(\$_.ProcessId)\"; \$_ } |
+        ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }"
+    grep -q '^PASSED' "$LOG"
 else
     cmd.exe /c "$WIN_SDK\\monkeydo.bat" "$PRG" $DEVICE
 fi
