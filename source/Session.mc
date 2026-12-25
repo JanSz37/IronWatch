@@ -126,6 +126,18 @@ class Session {
         return s;
     }
 
+    //! Adds one more extra exercise at the end, so positions used by saved sets do not change.
+    function addExercise(from as Session, position as Number) as Void {
+        var slot = from.slots[position];
+        var replaced = slot == position ? -1 : exerciseIds.indexOf(from.exerciseIds[slot]);
+        slots.add(replaced < 0 ? exerciseIds.size() : replaced);
+        exerciseIds.add(from.exerciseIds[position]);
+        exerciseNames.add(from.exerciseNames[position]);
+        startSteps.add(from.startSteps[position]);
+        weights.add(from.startSteps[position]);
+        oneHanded.add(from.oneHanded[position]);
+    }
+
     function isEmpty() as Boolean {
         return sets.size() == 0 && draft == null;
     }

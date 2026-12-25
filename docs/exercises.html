@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>IronWatch exercises</title>
+<!-- Opened by the watch through the Connect IQ app. It has no server: the list comes in the address and goes
+     back to the watch in the address of RESULT. The text format is described in source/Custom.mc. -->
+<style>
+:root { color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 560px; padding: 20px 16px 120px; background: #000; color: #fff; font: 17px system-ui, sans-serif }
+h1 { font-size: 26px; margin: 4px 0 2px }
+h2 { font-size: 15px; color: #ff5500; margin: 28px 0 8px }
+p { color: #aaa; margin: 6px 0 }
+label { display: block; margin: 14px 0 4px; color: #aaa; font-size: 15px }
+input, select { width: 100%; height: 48px; padding: 0 12px; border: 1px solid #555; border-radius: 10px; background: #111; color: #fff; font: inherit }
+input[type=checkbox] { width: 24px; height: 24px; margin: 0 10px 0 0; accent-color: #ff5500 }
+label.check { display: flex; align-items: center; color: #fff; font-size: 17px; min-height: 44px }
+button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: #333; color: #fff; font: inherit; font-weight: 600 }
+button.main { background: #ff5500; color: #000 }
+:focus-visible { outline: 3px solid #aaff55; outline-offset: 2px }
+.item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #222 }
+.item div { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.item small { display: block; color: #aaa }
+.item button { min-height: 44px; padding: 0 14px; font-size: 15px }
+.row { display: flex; gap: 10px; margin-top: 18px }
+.row button { flex: 1 }
+#error { color: #ff8855; min-height: 24px }
+footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #000; border-top: 1px solid #333 }
+footer button { display: block; width: 100%; max-width: 528px; margin: 0 auto }
+[hidden] { display: none !important }
+</style>
+
+<h1>My exercises</h1>
+<main id="app" hidden>
+  <p>They appear on the watch below your usual exercises, marked with +.</p>
+  <div id="list"></div>
+  <form id="form" autocomplete="off">
+    <h2 id="formTitle">NEW EXERCISE</h2>
+    <label for="name">Name</label>
+    <input id="name" maxlength="40" required enterkeyhint="done">
+    <label for="plan">Plan</label>
+    <select id="plan"></select>
+    <label for="replaces">Instead of</label>
+    <select id="replaces"></select>
+    <label for="kg">Start weight in kg</label>
+    <input id="kg" inputmode="decimal" placeholder="0">
+    <label class="check"><input id="one" type="checkbox">One-handed</label>
+    <p id="error" role="alert"></p>
+    <div class="row"><button type="button" id="cancel" hidden>Cancel</button><button id="add">Add</button></div>
+  </form>
+</main>
+<p id="help" hidden>Open this page from the watch: IronWatch, then My exercises. Then tap the notification on your phone.</p>
+<footer id="footer" hidden><button class="main" id="send">Send to watch</button></footer>
+
+<script>
+'use strict';
+const RESULT = 'connectiq://oauth?c=', MAX_ITEMS = 40, MAX_KG = 998.75;
+const $ = id => document.getElementById(id);
+const input = new URLSearchParams(location.search);
+const parts = (text, mark) => text ? text.split(mark) : [];
+// Letters outside plain ASCII travel as ^ and four hex digits.
+const plain = name => name.replace(/[^ -~]|[|~^]/g, c => '^' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+const read = text => text.replace(/\^([0-9a-f]{4})/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
+const plans = parts(input.get('p'), '|').map(read);
+const usual = plans.map((_, i) => parts(input.get('e' + i), '|').map(read));
+let items = parts(input.get('c'), '|').map(line => {
+  const [id, plan, replaces, kg, one, name] = line.split('~');
+  return { id, plan: +plan, replaces: +replaces, kg: +kg.replace(',', '.'), one: one === '1', name: read(name) };
+});
+let editing = null, changed = false;
+
+const encode = () => items.map(x => [x.id, x.plan, x.replaces, x.kg, x.one ? 1 : 0, plain(x.name)].join('~')).join('|');
+
+function make(tag, text, onclick) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (onclick) { node.type = 'button'; node.onclick = onclick; }
+  return node;
+}
+
+function draw() {
+  $('list').replaceChildren(...plans.flatMap((plan, i) => {
+    const own = items.filter(x => x.plan === i);
+    return own.length ? [make('h2', plan.toUpperCase()), ...own.map(row)] : [];
+  }));
+  $('formTitle').textContent = editing ? 'EDIT EXERCISE' : 'NEW EXERCISE';
+  $('add').textContent = editing ? 'Save' : 'Add';
+  $('cancel').hidden = !editing;
+  $('send').textContent = changed ? 'Send to watch' : 'Close without changes';
+}
+
+function row(x) {
+  const line = make('div', ''), text = make('div', x.name);
+  line.className = 'item';
+  const about = [x.kg + ' kg'];
+  if (x.one) about.push('one-handed');
+  if (x.replaces >= 0 && usual[x.plan][x.replaces]) about.push('instead of ' + usual[x.plan][x.replaces]);
+  text.append(make('small', about.join(' · ')));
+  const edit = make('button', 'Edit', () => fill(x)), remove = make('button', 'Delete', () => {
+    if (!confirm('Delete ' + x.name + '? Saved sets stay in your history.')) return;
+    items = items.filter(y => y !== x);
+    changed = true;
+    if (editing === x) fill(null); else draw();
+  });
+  edit.setAttribute('aria-label', 'Edit ' + x.name);
+  remove.setAttribute('aria-label', 'Delete ' + x.name);
+  line.append(text, edit, remove);
+  return line;
+}
+
+function options(select, names, first) {
+  select.replaceChildren(...first, ...names.map((name, i) => new Option(name, i)));
+}
+
+function fill(x) {
+  editing = x;
+  $('name').value = x ? x.name : '';
+  if (x) $('plan').value = x.plan;
+  listReplaced();
+  $('replaces').value = x ? x.replaces : -1;
+  $('kg').value = x && x.kg ? x.kg : '';
+  $('one').checked = !!x && x.one;
+  $('error').textContent = '';
+  draw();
+  if (x) $('name').focus();
+}
+
+function listReplaced() {
+  options($('replaces'), usual[$('plan').value] || [], [new Option('Nothing, it is an extra', -1)]);
+}
+
+function problem(name, kg) {
+  if (!name) return 'Enter a name.';
+  if (/[\ud800-\udfff]/.test(name)) return 'The watch cannot show emoji.';
+  if (!(kg >= 0 && kg <= MAX_KG) || !Number.isInteger(kg * 4)) return 'Weight: 0 to 998.75 kg, in steps of 0.25.';
+  if (items.some(x => x !== editing && x.plan === +$('plan').value && x.name.toLowerCase() === name.toLowerCase())
+      || usual[$('plan').value].some(x => x.toLowerCase() === name.toLowerCase())) return 'This plan already has that exercise.';
+  if (!editing && items.length >= MAX_ITEMS) return 'The limit is ' + MAX_ITEMS + ' exercises.';
+  return '';
+}
+
+$('plan').onchange = listReplaced;
+$('cancel').onclick = () => fill(null);
+$('form').onsubmit = event => {
+  event.preventDefault();
+  const name = $('name').value.trim(), kg = Number($('kg').value.trim().replace(',', '.') || 0), error = problem(name, kg);
+  $('error').textContent = error;
+  if (error) return;
+  const values = { plan: +$('plan').value, replaces: +$('replaces').value, kg, one: $('one').checked, name };
+  // The id keeps the history together, so it never changes when an exercise is edited.
+  if (editing) Object.assign(editing, values);
+  else items.push({ id: 'my-' + Date.now().toString(36) + items.length, ...values });
+  changed = true;
+  fill(null);
+};
+$('send').onclick = () => {
+  if ($('name').value.trim() && !confirm('The exercise in the form is not added yet. Send without it?')) return;
+  location.href = RESULT + encodeURIComponent(encode() || '-'); // an empty value could get lost on the way
+};
+
+const opened = plans.length > 0;
+$('app').hidden = $('footer').hidden = !opened;
+$('help').hidden = opened;
+if (opened) { options($('plan'), plans, []); fill(null); }
+</script>

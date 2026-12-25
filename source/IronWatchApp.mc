@@ -17,6 +17,7 @@ class IronWatchApp extends Application.AppBase {
         var nav = new Navigator(workout);
         nav.openHome();
         nav.recording = new Recording(workout);
+        nav.phone = new Phone(nav);
         nav.importer = new Import(Application.loadResource(Rez.JsonData.History) as Dictionary, workout);
         _nav = nav;
         var touch = new Touch(nav);

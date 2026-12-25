@@ -100,7 +100,7 @@ function appStartsWithSessions(logger as Logger) as Boolean {
     Application.Storage.clearValues();
     var nav = new Navigator(new Workout(TwoPlans.plans(), t));
     nav.openHome();
-    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Diagnostics,Exit");
+    Test.assertEqual(WithExtras.titles(nav), ">+ New session,My exercises,Diagnostics,Exit");
     Buttons.press(nav, "M", t);                    // no workout to go back to
     Test.assertEqual((nav.overlay as Overlay).level, SESSIONS);
     Buttons.press(nav, "G", t + 1);
@@ -110,15 +110,15 @@ function appStartsWithSessions(logger as Logger) as Boolean {
 
     nav = new Navigator(new Workout(TwoPlans.plans(), t + 10)); // nothing recorded, so no session
     nav.openHome();
-    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Diagnostics,Exit");
+    Test.assertEqual(WithExtras.titles(nav), ">+ New session,My exercises,Diagnostics,Exit");
     Buttons.press(nav, "GGGG++G", t + 20);
     nav = new Navigator(new Workout(TwoPlans.plans(), t + 40)); // an unfinished one is first
     nav.openHome();
-    Test.assertEqual(WithExtras.titles(nav), ">UpperNow,Finish workout,+ New session,Diagnostics,Exit");
+    Test.assertEqual(WithExtras.titles(nav), ">UpperNow,Finish workout,+ New session,My exercises,Diagnostics,Exit");
     Buttons.press(nav, "G", t + 41);
     Test.assert(nav.overlay == null);
     TwoPlans.finish(nav, t + 50);
-    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Upper" + Format.day(t) + " · 1,Diagnostics,Exit");
+    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Upper" + Format.day(t) + " · 1,My exercises,Diagnostics,Exit");
     Buttons.press(nav, "G", t + 60);
     Test.assertEqual(Buttons.selected(nav), "NEW SESSION|Lower|");
     Buttons.press(nav, "BB", t + 61);

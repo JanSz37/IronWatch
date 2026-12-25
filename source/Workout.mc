@@ -13,12 +13,15 @@ class Workout {
     var saveFailed as Boolean = false;
     //! Lines for the log file: a second copy of every saved set and edit, outside app storage.
     var journal as Array<String> = [] as Array<String>;
+    //! Plans from plan.json, and the same with exercises added on the phone.
+    var filePlans as Array<Dictionary>;
     var plans as Array<Dictionary>;
     private var _watchHand as Hand;
 
     //! Expects a plan that passed Plan.problem().
     function initialize(raw as Dictionary, now as Number) {
-        plans = Plan.list(raw);
+        filePlans = Plan.list(raw);
+        plans = Custom.merge(filePlans, Custom.load());
         _watchHand = "right".equals(raw["watchHand"] as Object?) ? RIGHT : LEFT;
         var ids = Store.ids();
         var saved = ids.size() == 0 ? null : Store.load(ids[0]);
@@ -156,6 +159,21 @@ class Workout {
         isOpen = true;
         journal.add(Lang.format("NEW;$1$;$2$;$3$", [active.id, active.name, ids.size() + 1]));
         return true;
+    }
+
+    //! Takes the edited list from the phone. New exercises join the open session at once,
+    //! other changes wait for the next one, so that saved sets keep their exercise.
+    function setCustom(items as Array<Array>, now as Number) as Boolean {
+        if (!Custom.save(items)) { return false; }
+        plans = Custom.merge(filePlans, items);
+        var plan = planIndex();
+        if (plan >= 0) {
+            var fresh = Session.fromPlan(0, plans[plan]);
+            for (var i = fresh.extraFrom; i < fresh.exerciseIds.size(); i++) {
+                if (active.exerciseIds.indexOf(fresh.exerciseIds[i]) < 0) { active.addExercise(fresh, i); }
+            }
+        }
+        return save(now);
     }
 
     //! Removes an old session for good. The active one cannot be removed.

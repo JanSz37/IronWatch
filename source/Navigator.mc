@@ -62,6 +62,8 @@ class Navigator {
     private const ROW_FINISH = -2;
     private const ROW_DIAGNOSTICS = -3;
     private const ROW_EXIT = -4;
+    private const ROW_PHONE = -5;
+    const PHONE_ROW = "+ Add on phone";
 
     var workout as Workout;
     var motion as Motion;
@@ -71,6 +73,8 @@ class Navigator {
     var exitRequested as Boolean = false;
     //! Set while sessions from history.json are being added.
     var importer as Import? = null;
+    //! Null in tests and until the app is ready.
+    var phone as Phone? = null;
     //! Null in tests that do not need a real activity.
     var recording as Recording? = null;
     var feedback as Feedback = NONE;
@@ -304,7 +308,9 @@ class Navigator {
             else { overlay = new Overlay(SETS, o.session, exercise, 0); }
         } else if (o.level == EXERCISES) {
             overlay = new Overlay(extraRow == 0 ? SUMMARY : CONFIRM_DELETE, o.session, 0, 0);
-        } else if (extraRow == 0 && o.session.trained().size() > 0) {
+        } else if (o.level == NEXT && extraRow == 0) {
+            openPhone();
+        } else if (extraRow == 1 && o.session.trained().size() > 0) {
             overlay = new Overlay(DONE, o.session, 0, 0);
         } else {
             openFinish(now);
@@ -318,6 +324,8 @@ class Navigator {
         } else if (entry > 0) {
             var s = workout.session(_ids[entry]);
             if (s != null) { openExercises(s, s.trained().size() == 0 ? 0 : s.trained()[0]); }
+        } else if (entry == ROW_PHONE) {
+            openPhone();
         } else if (entry == ROW_DIAGNOSTICS) {
             overlay = new Overlay(DIAGNOSTICS, workout.active, 0, 0);
         } else if (workout.mode() == LIVE) {
@@ -330,6 +338,22 @@ class Navigator {
         } else {
             exitRequested = true;
         }
+    }
+
+    private function openPhone() as Void {
+        var p = phone;
+        message = p != null && p.open() ? "Check your phone" : "No phone";
+    }
+
+    //! The list edited on the phone. A wrong one is refused as a whole.
+    function receiveExercises(text as String) as Void {
+        var items = Custom.fromPhone(text, workout.filePlans, Custom.load());
+        if (items == null) { message = "Bad list"; return; }
+        if (!workout.setCustom(items, Time.now().value())) { message = NO_SPACE; return; }
+        message = "Exercises: " + items.size();
+        feedback = ACTION;
+        var o = overlay;
+        if (o != null && o.level == NEXT) { openNext(); }
     }
 
     //! Shows the summary with the button that ends the workout.
@@ -392,7 +416,7 @@ class Navigator {
         _sessionRows = {} as Dictionary<Number, Row>;
         _sessionList = (workout.isOpen ? [0, ROW_FINISH, ROW_NEW] : [ROW_NEW]) as Array<Number>;
         for (var i = 1; i < _ids.size(); i++) { _sessionList.add(i); }
-        _sessionList.addAll([ROW_DIAGNOSTICS, ROW_EXIT] as Array<Number>);
+        _sessionList.addAll([ROW_PHONE, ROW_DIAGNOSTICS, ROW_EXIT] as Array<Number>);
         var pos = _sessionList.indexOf(id == null ? ROW_NEW : _ids.indexOf(id));
         overlay = new Overlay(SESSIONS, workout.active, 0, pos < 0 ? 0 : pos);
     }
@@ -414,7 +438,7 @@ class Navigator {
             return exercisesOn(o).size() + (o.session.id == workout.active.id ? 0 : 2); // old sessions: summary, delete
         }
         if (o.level == DONE) { return exercisesOn(o).size(); }
-        if (o.level == NEXT) { return exercisesOn(o).size() + (o.session.trained().size() > 0 ? 2 : 1); }
+        if (o.level == NEXT) { return exercisesOn(o).size() + (o.session.trained().size() > 0 ? 3 : 2); }
         if (o.level == CONFIRM_DELETE) { return 2; }
         if (o.level == CONFIRM_NEW) { return workout.plans.size() + 1; }
         if (o.level == SUMMARY) { return o.session.trained().size() + 1; }
@@ -427,7 +451,7 @@ class Navigator {
         if (o.level == SESSIONS) {
             var entry = _sessionList[i];
             if (entry >= 0) { return sessionRow(entry); }
-            return new Row((["+ New session", "Finish workout", "Diagnostics", "Exit"] as Array<String>)[-1 - entry], "", false);
+            return new Row((["+ New session", "Finish workout", "Diagnostics", "Exit", "My exercises"] as Array<String>)[-1 - entry], "", false);
         }
         if (o.level == CONFIRM_NEW) {
             return new Row(i == workout.plans.size() ? "Back" : workout.plans[i]["name"] as String, "", false);
@@ -444,7 +468,7 @@ class Navigator {
                 return new Row(s.exerciseNames[exercise], detail, isActive && exercise == s.current);
             }
             if (o.level == EXERCISES) { return new Row(i == listed.size() ? "Summary" : "Delete session", "", false); }
-            return new Row(i == rowCount(o) - 1 ? "Finish workout" : "Done", "", false);
+            return new Row(i == rowCount(o) - 1 ? "Finish workout" : (i == listed.size() ? PHONE_ROW : "Done"), "", false);
         }
         if (isActive && i == 0) {
             var isCurrent = o.exercise == s.current;

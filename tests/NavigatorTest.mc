@@ -35,7 +35,7 @@ function buttonsOnlyAcceptance(logger as Logger) as Boolean {
     nav.workout.setDetected(6);
     Buttons.press(nav, "GB", t + 150);             // only the skipped exercise is left
     Test.assertEqual(Buttons.selected(nav), "WHAT NEXT?|Incline dumbbells|");
-    Buttons.press(nav, "-", t + 152);
+    Buttons.press(nav, "--", t + 152);
     Test.assertEqual(Buttons.selected(nav), "WHAT NEXT?|Done|");
     Buttons.press(nav, "BB++G", t + 155);          // close it, open all exercises, bench
     Test.assertEqual(Buttons.selected(nav), "Bench press|Go here|");
@@ -130,7 +130,7 @@ function historyEditByButtons(logger as Logger) as Boolean {
     Buttons.press(nav, "BB", t + 55);
     Test.assert(nav.overlay == null);
     Test.assert(nav.workout.active.isEmpty());
-    Buttons.press(nav, "BB-----G", t + 60);
+    TwoPlans.pick(nav, "Exit", t + 60);
     Test.assert(nav.exitRequested);
     return true;
 }

@@ -107,6 +107,12 @@ Keep the same file name for later updates, or the app starts with empty data.
 
 Back up your logs before you replace the app.
 
+## The phone page
+
+`docs/exercises.html` is the page behind `My exercises`. The app opens it from the address in `source/Phone.mc`. If you publish your own copy, for example with GitHub Pages from the `docs` folder, change `PAGE_URL` there. It must be HTTPS.
+
+The simulator opens the page but did not pass the answer back in our tests, so check the last step on a watch.
+
 ## Development tools
 
 - `tools/dev/screens.sh out.png "keys" ...` presses keys in the simulator and saves the screens as one picture. It works on a temporary copy of the app. The key letters are listed at the top of the script.

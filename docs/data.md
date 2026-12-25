@@ -1,6 +1,6 @@
 # Your data
 
-Your sets stay on the watch and move only when you copy them over USB. The app has no network access. The [strength activity](#garmin-activity) is different: the watch syncs it to Garmin Connect like any other activity.
+Your sets stay on the watch and move only when you copy them over USB. The app goes online only when you [add exercises on the phone](user-guide.md#your-own-exercises). The [strength activity](#garmin-activity) is different: the watch syncs it to Garmin Connect like any other activity.
 
 In this page, `<name>` is the app's file name on the watch: `IronWatch`, or your `WATCH_NAME` from [`local.env`](building.md#your-files).
 
@@ -30,6 +30,7 @@ Fields are separated by `;`. Times are Unix time in seconds. A session id is a n
 | `EDIT;session;order;kg;reps` | A saved set is edited |
 | `DELETE;session` | A session is deleted |
 | `ACTIVITY;session;start;seconds;kcal;result` | A Garmin activity ends. `result` is `saved`, `discarded` or `error`. |
+| `PHONE;code;result` | An answer from the phone page. `code` is a Garmin or HTTP code, `result` is `list` or `nothing`. |
 | `IMPORT;session;plan;sets` | A session is imported from `history.json` |
 
 | Field | Meaning |

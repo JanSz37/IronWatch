@@ -37,6 +37,7 @@ The app opens on `SESSIONS`. It never starts a workout by itself.
 | `Finish workout` | Summary of the open session. Shown only if one is open. |
 | `+ New session` | Start a session |
 | Plan name with `12 Mar · 14` | An older session: date and number of sets |
+| `My exercises` | [Add your own exercises](#your-own-exercises) on the phone |
 | `Diagnostics` | See [Diagnostics](#diagnostics) |
 | `Exit` | Close the app. The open session stays open. |
 
@@ -92,12 +93,28 @@ One-handed and normal sets are kept apart. Only the last 30 sessions are searche
 
 - Exercises you have not done. The next one in the plan is preselected.
 - Rows marked `+` are **extra** exercises, including replacements.
+- `+ Add on phone`: [your own exercises](#your-own-exercises).
 - `Done`: the exercises you did, with set counts. Pick one to do more sets.
 - `Finish workout`.
 
 BACK returns to the current exercise.
 
 **Replacements.** When a machine is busy, pick its replacement. After you save a set of it, the original and its other replacements leave the `WHAT NEXT?` list. They remain in the exercise list.
+
+## Your own exercises
+
+You can add exercises on your phone, without a computer. The phone must be connected to the watch and online. This feature has not been confirmed on a real watch yet.
+
+1. Select `My exercises` on `SESSIONS`, or `+ Add on phone` on `WHAT NEXT?`. The watch shows `Check your phone`.
+2. Tap the notification on the phone. A page with your exercises opens.
+3. Add, edit or delete exercises. Each one belongs to a plan. It can replace one of the usual exercises, like `insteadOf` in a [plan](plans.md#extra-and-insteadof).
+4. Tap **Send to watch**. The watch shows the number of your exercises.
+
+- New exercises join the open session at once. Edits and deletions apply from the next session.
+- Saved sets stay when you delete an exercise.
+- The limit is 40 exercises, with names up to 40 letters and no emoji.
+- `Bad list` means the answer was damaged. Nothing was changed.
+- Your plan and exercise names are part of the page address, so the server of the page, GitHub, can see them. Sets and results are never sent.
 
 ## Exercise list
 

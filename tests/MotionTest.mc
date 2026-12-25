@@ -76,7 +76,8 @@ function diagnosticsListComparesSets(logger as Logger) as Boolean {
     Buttons.press(nav, "GG+++G", t);               // no reading, 3 reps
     Buttons.press(nav, "G", t + 10);
     nav.workout.setDetected(5);
-    Buttons.press(nav, "GGBB---G", t + 20);
+    Buttons.press(nav, "GG", t + 20);
+    TwoPlans.pick(nav, "Diagnostics", t + 25);
     Test.assertEqual(Buttons.selected(nav), "READING / RESULT|Motion log|OFF");
     Buttons.press(nav, "G-", t + 30);
     Test.assert(nav.motion.diagnostics);

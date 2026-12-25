@@ -33,15 +33,15 @@ function nextListLeavesOutDoneExercises(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var nav = WithExtras.clean();
     Buttons.press(nav, "GG++B", t);
-    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Dips+,Fly+,Done,Finish workout");
+    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Dips+,Fly+,+ Add on phone,Done,Finish workout");
     Buttons.press(nav, "--G", t + 10);             // an extra exercise
     Test.assertEqual(nav.workout.active.current, 3);
     Buttons.press(nav, "GG+B", t + 20);            // after an extra: the first one left in the plan
-    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Fly+,Done,Finish workout");
+    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Fly+,+ Add on phone,Done,Finish workout");
     Buttons.press(nav, "GGG+B", t + 30);
-    Test.assertEqual(WithExtras.titles(nav), ">OHP,Fly+,Done,Finish workout");
+    Test.assertEqual(WithExtras.titles(nav), ">OHP,Fly+,+ Add on phone,Done,Finish workout");
     Buttons.press(nav, "GGG+B", t + 40);           // the plan is done, extras stay available
-    Test.assertEqual(WithExtras.titles(nav), "Fly+,Done,>Finish workout");
+    Test.assertEqual(WithExtras.titles(nav), "Fly+,+ Add on phone,Done,>Finish workout");
     Buttons.press(nav, "+G", t + 50);
     Test.assertEqual(WithExtras.titles(nav), ">Bench press1,Incline dumbbells1,OHP1,Dips1");
     Buttons.press(nav, "G", t + 55);               // one more bench set
@@ -144,9 +144,9 @@ function replacementCoversTheUsualExercise(logger as Logger) as Boolean {
     Application.Storage.clearValues();
     var nav = new Navigator(new Workout(plan, t));
     Buttons.press(nav, "GG+B", t);
-    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Smith+,Dips+,Done,Finish workout");
+    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Smith+,Dips+,+ Add on phone,Done,Finish workout");
     Buttons.press(nav, "--GGG+B", t + 10);         // Smith instead of dumbbells: continue after them
-    Test.assertEqual(WithExtras.titles(nav), ">OHP,Done,Finish workout");
+    Test.assertEqual(WithExtras.titles(nav), ">OHP,+ Add on phone,Done,Finish workout");
     Buttons.press(nav, "BB", t + 20);              // the full list still has everything
     Test.assertEqual(WithExtras.titles(nav), "Bench press1,Incline dumbbells0,OHP0,>Smith1,Dips0");
     nav = new Navigator(new Workout(plan, t + 40));
