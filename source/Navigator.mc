@@ -1,0 +1,410 @@
+import Toybox.Lang;
+import Toybox.Time;
+
+enum Key { KEY_GO, KEY_BACK, KEY_PLUS, KEY_MINUS, KEY_OVERVIEW, KEY_FINE }
+//! What the user should feel: TICK for one step, ACTION for a started, finished or saved set.
+enum Feedback { NONE, TICK, ACTION }
+enum Level { SESSIONS, EXERCISES, SETS, CONFIRM_NEW, EDIT, DIAGNOSTICS, SUMMARY }
+
+//! One list row. The mark points at the current exercise.
+class Row {
+    var title as String;
+    var detail as String;
+    var marked as Boolean;
+
+    function initialize(title_ as String, detail_ as String, marked_ as Boolean) {
+        title = title_;
+        detail = detail_;
+        marked = marked_;
+    }
+}
+
+//! What is open on top of the training screen.
+class Overlay {
+    var level as Level;
+    var session as Session;
+    var exercise as Number;
+    var pos as Number;
+    // Used only by EDIT.
+    var order as Number = 0;
+    var steps as Number = 0;
+    var reps as Number = 0;
+    var left as Number? = null; // null for a normal set
+    var onLeft as Boolean = false;
+    var onWeight as Boolean = false;
+    var parent as Overlay? = null;
+    // Used only by SUMMARY.
+    var justFinished as Boolean = false;
+
+    function initialize(level_ as Level, session_ as Session, exercise_ as Number, pos_ as Number) {
+        level = level_;
+        session = session_;
+        exercise = exercise_;
+        pos = pos_;
+    }
+
+    function currentReps() as Number {
+        var l = left;
+        return onLeft && l != null ? l : reps;
+    }
+
+    function setReps(value as Number) as Void {
+        if (onLeft) { left = value; } else { reps = value; }
+    }
+}
+
+//! Turns button presses into workout actions and list navigation. Draws nothing.
+class Navigator {
+    const FINISH_FIRST = "Zakończ serię";
+    const NO_SPACE = "Brak miejsca";
+    const NO_SETS = "Brak serii";
+
+    var workout as Workout;
+    var motion as Motion;
+    var history as History;
+    var overlay as Overlay? = null;
+    var message as String? = null;
+    var exitRequested as Boolean = false;
+    var feedback as Feedback = NONE;
+    //! True when weight changes by 0.25 kg instead of 1 kg.
+    var fine as Boolean = false;
+    private var _ids as Array<Number> = [] as Array<Number>;
+    private var _sessionRows as Dictionary<Number, Row> = {} as Dictionary<Number, Row>;
+
+    function initialize(workout_ as Workout) {
+        workout = workout_;
+        motion = new Motion(workout_);
+        history = new History(workout_);
+        motion.sync();
+    }
+
+    function press(key as Key, now as Number) as Void {
+        message = null;
+        feedback = NONE;
+        var before = workout.mode();
+        var o = overlay;
+        if (key == KEY_OVERVIEW) {
+            if (o == null) { openExercises(workout.active, workout.active.current); }
+            else { overlay = o.parent; }
+        } else if (key == KEY_FINE) {
+            if (isWeight()) {
+                fine = !fine;
+                feedback = TICK;
+            }
+        } else if (o == null) {
+            pressTraining(key, now);
+        } else if (o.level == EDIT) {
+            pressEdit(o, key, now);
+        } else {
+            pressList(o, key, now);
+        }
+        if (workout.mode() != before) { feedback = ACTION; }
+        if (!isWeight()) { fine = false; }
+        motion.sync();
+        if (workout.saveFailed) { message = NO_SPACE; }
+    }
+
+    //! True when the current screen changes a weight.
+    function isWeight() as Boolean {
+        var o = overlay;
+        return o == null ? workout.mode() == READY : (o.level == EDIT && o.onWeight);
+    }
+
+    //! Changes the visible value, or moves down the list, by any number of steps.
+    //! Returns false when nothing changed, for example at the end of a list.
+    function turn(steps as Number) as Boolean {
+        message = null;
+        feedback = NONE;
+        var before = value();
+        if (isWeight() && !fine) { steps *= 4; }
+        var o = overlay;
+        if (o == null) {
+            workout.adjust(steps);
+        } else if (o.level == EDIT) {
+            if (o.onWeight) { o.steps = workout.clamp(o.steps + steps, Plan.MAX_STEPS); }
+            else { o.setReps(workout.clamp(o.currentReps() + steps, workout.MAX_REPS)); }
+        } else {
+            o.pos = workout.clamp(o.pos + steps, rowCount(o) - 1);
+        }
+        if (value() == before) { return false; }
+        feedback = TICK;
+        return true;
+    }
+
+    //! The number that turn() changes on the current screen.
+    private function value() as Number {
+        var o = overlay;
+        if (o != null) { return o.level != EDIT ? o.pos : (o.onWeight ? o.steps : o.currentReps()); }
+        var d = workout.active.draft;
+        return d != null ? d.currentReps() : workout.active.weights[workout.active.current];
+    }
+
+    private function pressTraining(key as Key, now as Number) as Void {
+        var mode = workout.mode();
+        if (key == KEY_PLUS || key == KEY_MINUS) {
+            turn(key == KEY_PLUS ? 1 : -1);
+        } else if (key == KEY_GO) {
+            if (mode == READY) { workout.startSet(now); }
+            else if (mode == LIVE) { workout.finishSet(now); }
+            else if (!workout.startLeft(now)) { workout.commitAndRepeat(now); }
+        } else if (mode == REVIEW && (workout.active.draft as WorkSet).hand == RIGHT) {
+            workout.commitAndRepeat(now); // skips the left hand
+        } else if (mode != REVIEW || !workout.commitAndAdvance(now)) {
+            openExercises(workout.active, workout.active.current);
+        }
+    }
+
+    private function pressEdit(o as Overlay, key as Key, now as Number) as Void {
+        if (key == KEY_PLUS || key == KEY_MINUS) {
+            turn(key == KEY_PLUS ? 1 : -1);
+        } else if (key == KEY_BACK) {
+            if (o.onWeight) {
+                o.onWeight = false;
+                o.onLeft = o.left != null;
+            } else if (o.onLeft) {
+                o.onLeft = false;
+            } else {
+                overlay = o.parent;
+            }
+        } else if (!o.onWeight && o.left != null && !o.onLeft) {
+            o.onLeft = true;
+        } else if (!o.onWeight) {
+            o.onLeft = false;
+            o.onWeight = true;
+        } else {
+            var list = o.parent as Overlay;
+            var left = o.left;
+            if (!workout.editSet(o.session.id, o.order, o.steps, o.reps, left == null ? 0 : left, now)) { message = NO_SPACE; }
+            else { feedback = ACTION; }
+            history.reset();
+            list.session = workout.session(o.session.id) as Session;
+            overlay = list;
+        }
+    }
+
+    private function pressList(o as Overlay, key as Key, now as Number) as Void {
+        if (key == KEY_PLUS) { turn(-1); }
+        else if (key == KEY_MINUS) { turn(1); }
+        else if (key == KEY_GO) { select(o, now); }
+        else if (o.level == SESSIONS) { overlay = null; }
+        else if (o.level == EXERCISES) { openSessions(o.session.id); }
+        else if (o.level == SETS) { openExercises(o.session, o.exercise); }
+        else if (o.level == SUMMARY && o.justFinished) { overlay = null; }
+        else if (o.level == SUMMARY && o.session.id != workout.active.id) { openExercises(o.session, o.session.exerciseIds.size()); }
+        else { openSessions(null); }
+    }
+
+    private function select(o as Overlay, now as Number) as Void {
+        var isActive = o.session.id == workout.active.id;
+        if (o.level == SESSIONS) {
+            selectSession(o.pos, now);
+        } else if (o.level == CONFIRM_NEW) {
+            if (o.pos == workout.plans.size()) { openSessions(null); }
+            else if (workout.newSession(now, o.pos)) {
+                history.reset();
+                overlay = null;
+                feedback = ACTION;
+            } else { message = NO_SPACE; }
+        } else if (o.level == SUMMARY) {
+            if (isActive && o.pos == 0) { finish(o, now); } // only where the button is visible
+            else { o.pos = 0; }
+        } else if (o.level == EXERCISES && o.pos == o.session.exerciseIds.size()) {
+            overlay = new Overlay(SUMMARY, o.session, 0, 0);
+        } else if (o.level == EXERCISES) {
+            if (isActive && o.pos != o.session.current && o.session.ordersFor(o.pos).size() == 0) { train(o.pos, now); }
+            else { overlay = new Overlay(SETS, o.session, o.pos, 0); }
+        } else if (o.level == DIAGNOSTICS) {
+            if (o.pos == 0) { motion.toggleDiagnostics(); }
+        } else if (isActive && o.pos == 0) {
+            train(o.exercise, now);
+        } else if (isActive && o.pos == rowCount(o) - 1) {
+            if (workout.toggleOneHanded(o.exercise, now)) { train(o.exercise, now); }
+            else { message = FINISH_FIRST; }
+        } else {
+            var orders = o.session.ordersFor(o.exercise);
+            var index = isActive ? o.pos - 1 : o.pos;
+            if (index >= orders.size()) { openExercises(o.session, o.exercise); return; }
+            var item = o.session.sets[orders[index] - 1];
+            var edit = new Overlay(EDIT, o.session, o.exercise, index);
+            edit.order = orders[index];
+            edit.steps = item.steps;
+            edit.reps = item.reps;
+            edit.left = item.left;
+            edit.parent = o;
+            overlay = edit;
+        }
+    }
+
+    private function selectSession(pos as Number, now as Number) as Void {
+        if (pos < _ids.size()) {
+            var s = workout.session(_ids[pos]);
+            if (s != null) { openExercises(s, pos == 0 ? s.current : 0); }
+        } else if (pos == _ids.size() + 2) {
+            overlay = new Overlay(DIAGNOSTICS, workout.active, 0, 0);
+        } else if (workout.mode() == LIVE) {
+            overlay = null;
+            message = FINISH_FIRST;
+        } else if (pos == _ids.size()) {
+            overlay = new Overlay(CONFIRM_NEW, workout.active, 0, workout.nextPlan());
+        } else if (pos == _ids.size() + 1) {
+            workout.settle(now);
+            if (workout.active.sets.size() == 0) { message = NO_SETS; }
+            else { overlay = new Overlay(SUMMARY, workout.active, 0, 0); }
+        } else {
+            exitRequested = true;
+        }
+    }
+
+    //! Closes the session shown in the summary and prepares the next plan.
+    private function finish(o as Overlay, now as Number) as Void {
+        if (!workout.newSession(now, workout.nextPlan())) { message = NO_SPACE; return; }
+        history.reset();
+        o.justFinished = true;
+        feedback = ACTION;
+    }
+
+    //! Returns to training on the given exercise. A running set always wins.
+    private function train(exercise as Number, now as Number) as Void {
+        if (!workout.choose(exercise, now)) { message = FINISH_FIRST; }
+        overlay = null;
+    }
+
+    private function openExercises(session as Session, exercise as Number) as Void {
+        overlay = new Overlay(EXERCISES, session, exercise, exercise);
+    }
+
+    //! Null selects the row for a new session.
+    private function openSessions(id as Number?) as Void {
+        _ids = Store.ids();
+        _sessionRows = {} as Dictionary<Number, Row>;
+        var pos = id == null ? _ids.size() : _ids.indexOf(id);
+        overlay = new Overlay(SESSIONS, workout.active, 0, workout.clamp(pos, _ids.size()));
+    }
+
+    function title(o as Overlay) as String {
+        if (o.level == SESSIONS) { return "SESJE"; }
+        if (o.level == EXERCISES) { return "ĆWICZENIA"; }
+        if (o.level == CONFIRM_NEW) { return "NOWA SESJA"; }
+        if (o.level == DIAGNOSTICS) { return "ODCZYT / WYNIK"; }
+        return o.session.exerciseNames[o.exercise];
+    }
+
+    function rowCount(o as Overlay) as Number {
+        if (o.level == SESSIONS) { return _ids.size() + 4; }
+        if (o.level == EXERCISES) {
+            return o.session.exerciseIds.size() + (o.session.id == workout.active.id ? 0 : 1); // old sessions have a summary row
+        }
+        if (o.level == CONFIRM_NEW) { return workout.plans.size() + 1; }
+        if (o.level == SUMMARY) { return o.session.trained().size() + 1; }
+        if (o.level == DIAGNOSTICS) { return o.session.sets.size() + 2; }
+        var count = o.session.ordersFor(o.exercise).size();
+        return o.session.id == workout.active.id ? count + 2 : (count == 0 ? 1 : count);
+    }
+
+    function row(o as Overlay, i as Number) as Row {
+        if (o.level == SESSIONS) {
+            if (i < _ids.size()) { return sessionRow(i); }
+            return new Row((["+ Nowa sesja", "Zakończ trening", "Diagnostyka", "Wyjdź"] as Array<String>)[i - _ids.size()], "", false);
+        }
+        if (o.level == CONFIRM_NEW) {
+            return new Row(i == workout.plans.size() ? "Wróć" : workout.plans[i]["name"] as String, "", false);
+        }
+        var s = o.session;
+        if (o.level == DIAGNOSTICS) { return diagnosticsRow(s, i); }
+        var isActive = s.id == workout.active.id;
+        if (o.level == EXERCISES) {
+            if (i == s.exerciseIds.size()) { return new Row("Podsumowanie", "", false); }
+            var count = s.ordersFor(i).size();
+            return new Row(s.exerciseNames[i], count.toString(), isActive && i == s.current);
+        }
+        if (isActive && i == 0) {
+            var isCurrent = o.exercise == s.current;
+            var text = !isCurrent ? "Przejdź tutaj" : (workout.mode() == LIVE ? "Wróć do serii" : "Kontynuuj");
+            return new Row(text, "", isCurrent);
+        }
+        if (isActive && i == rowCount(o) - 1) { return new Row("Jednorącz", s.oneHanded[o.exercise] ? "TAK" : "NIE", false); }
+        var orders = s.ordersFor(o.exercise);
+        if (orders.size() == 0) { return new Row("Brak serii", "", false); }
+        var n = isActive ? i - 1 : i;
+        var item = s.sets[orders[n] - 1];
+        return new Row(Format.kg(item.steps) + " kg × " + Format.reps(item), "S" + (n + 1), false);
+    }
+
+    //! Compares the reading with the corrected result, newest set first.
+    private function diagnosticsRow(s as Session, i as Number) as Row {
+        if (i == 0) { return new Row("Zapis ruchu", motion.diagnostics ? "WŁ." : "WYŁ.", false); }
+        if (i == 1) {
+            var exact = 0;
+            for (var n = 0; n < s.sets.size(); n++) {
+                var pair = s.sets[n].reading();
+                if (pair[0] == pair[1]) { exact++; }
+            }
+            return new Row("Trafione", exact + " z " + s.sets.size(), false);
+        }
+        var item = s.sets[s.sets.size() + 1 - i];
+        var pair = item.reading();
+        var detected = pair[0];
+        return new Row(s.exerciseNames[item.exercise], (detected == null ? "--" : detected.toString()) + " / " + pair[1], false);
+    }
+
+    //! Results of the set with the same number in the last two sessions with this exercise.
+    function previousResults() as Array<String> {
+        var s = workout.active;
+        var id = s.exerciseIds[s.current];
+        var isOneHanded = s.oneHanded[s.current];
+        var index = s.setsOf(id, isOneHanded).size();
+        var older = history.before(s, id, isOneHanded);
+        var lines = [] as Array<String>;
+        for (var i = 0; i < older.size(); i++) {
+            var sets = older[i].setsOf(id, isOneHanded);
+            lines.add(Format.day(older[i].sets[0].startedAt) + "  " + (index < sets.size() ? Format.result(sets[index]) : "-"));
+        }
+        return lines;
+    }
+
+    //! Only visible sessions are read from storage, and each one only once per visit.
+    private function sessionRow(i as Number) as Row {
+        var cached = _sessionRows[_ids[i]];
+        if (cached != null) { return cached; }
+        var s = workout.session(_ids[i]);
+        var result = new Row("Błąd odczytu", "", false);
+        if (s != null && i == 0) { result = new Row(s.name, "Teraz", false); }
+        else if (s != null) { result = new Row(s.name, Format.day(s.sets[0].startedAt) + " · " + s.sets.size(), false); }
+        _sessionRows.put(_ids[i], result);
+        return result;
+    }
+}
+
+module Format {
+    //! Quarters of a kilogram to text without rounding: 325 gives "81,25".
+    function kg(quarters as Number) as String {
+        return (quarters / 4).toString() + (["", ",25", ",5", ",75"] as Array<String>)[quarters % 4];
+    }
+
+    function result(s as WorkSet) as String {
+        return kg(s.steps) + " × " + reps(s);
+    }
+
+    //! "8" for a normal set, "P5 L6" for a one-handed one.
+    function reps(s as WorkSet) as String {
+        var l = s.left;
+        return s.hand == BOTH ? s.reps.toString() : "P" + s.reps + " L" + (l == null ? 0 : l);
+    }
+
+    //! Whole kilograms with a space between thousands.
+    function thousands(value as Number) as String {
+        return value < 1000 ? value.toString() : (value / 1000) + " " + (value % 1000).format("%03d");
+    }
+
+    function clock(seconds as Number) as String {
+        if (seconds >= 3600) {
+            return Lang.format("$1$:$2$:$3$", [seconds / 3600, (seconds / 60 % 60).format("%02d"), (seconds % 60).format("%02d")]);
+        }
+        return (seconds / 60).format("%02d") + ":" + (seconds % 60).format("%02d");
+    }
+
+    function day(epoch as Number) as String {
+        var info = Time.Gregorian.info(new Time.Moment(epoch), Time.FORMAT_SHORT);
+        return (info.day as Number).format("%02d") + "." + (info.month as Number).format("%02d");
+    }
+}

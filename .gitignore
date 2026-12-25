@@ -1,0 +1,13 @@
+# Build output
+bin/
+
+# Copied from the watch by run.sh
+logs/
+backup/
+
+# Signing keys never belong here
+*.der
+*.pem
+
+# Windows download markers
+*:Zone.Identifier

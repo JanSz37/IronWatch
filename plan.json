@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "watchHand": "left",
+  "plans": [
+    {
+      "name": "Upper",
+      "exercises": [
+        { "id": "incline-smith", "name": "Incline smith", "startKg": 52.5 },
+        { "id": "lat-pulldown", "name": "Lat pulldown", "startKg": 80 },
+        { "id": "pec-deck", "name": "Pec deck", "startKg": 52 },
+        { "id": "t-bar", "name": "T bar", "startKg": 48.75 },
+        { "id": "high-row", "name": "High row", "startKg": 80 },
+        { "id": "chest-press-tg", "name": "Chest press tg", "startKg": 75 },
+        { "id": "overhead-press", "name": "Wyciskanie nad głowę", "startKg": 44 },
+        { "id": "lateral-raise", "name": "Wznosy bokiem", "startKg": 16 },
+        { "id": "preacher-curl", "name": "Modlitewnik", "startKg": 30 },
+        { "id": "cuffed-triceps", "name": "Cuffed tricep extension", "startKg": 20, "oneHanded": true },
+        { "id": "reverse-curl", "name": "Reverse barbell curls", "startKg": 25 }
+      ]
+    },
+    {
+      "name": "Lower",
+      "exercises": [
+        { "id": "leg-press", "name": "Leg press", "startKg": 180 },
+        { "id": "ab-crunch", "name": "Ab crunch", "startKg": 45 },
+        { "id": "adductor", "name": "Adductor", "startKg": 80 },
+        { "id": "leg-curl", "name": "Leg curls", "startKg": 47.5 },
+        { "id": "leg-extension", "name": "Leg ext", "startKg": 85 },
+        { "id": "hack-calf-raise", "name": "Wspięcia na hacku", "startKg": 100 }
+      ]
+    }
+  ]
+}

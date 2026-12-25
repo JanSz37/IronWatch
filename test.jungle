@@ -1,0 +1,4 @@
+project.manifest = bin/manifest-test.xml
+project.typecheck = 3
+base.sourcePath = source;tests
+base.resourcePath = resources
