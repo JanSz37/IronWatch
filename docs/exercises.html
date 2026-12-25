@@ -102,7 +102,12 @@ function row(x) {
   if (x.replaces >= 0 && usual[x.plan][x.replaces]) about.push('instead of ' + usual[x.plan][x.replaces]);
   text.append(make('small', about.join(' · ')));
   const edit = make('button', 'Edit', () => fill(x)), remove = make('button', 'Delete', () => {
-    if (!confirm('Delete ' + x.name + '? Saved sets stay in your history.')) return;
+    // Asks with a second tap: browsers inside phone apps may block confirm().
+    if (remove.textContent === 'Delete') {
+      remove.textContent = 'Sure?';
+      remove.setAttribute('aria-label', 'Tap again to delete ' + x.name);
+      return;
+    }
     items = items.filter(y => y !== x);
     changed = true;
     if (editing === x) fill(null); else draw();
@@ -159,7 +164,11 @@ $('form').onsubmit = event => {
   fill(null);
 };
 $('send').onclick = () => {
-  if ($('name').value.trim() && !confirm('The exercise in the form is not added yet. Send without it?')) return;
+  if ($('name').value.trim()) {
+    $('error').textContent = 'This exercise is not added yet. Tap ' + $('add').textContent + ', or clear the name.';
+    $('error').scrollIntoView({ block: 'center' });
+    return;
+  }
   location.href = RESULT + '?c=' + encodeURIComponent(encode() || '-'); // an empty value could get lost on the way
 };
 

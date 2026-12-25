@@ -111,7 +111,7 @@ Back up your logs before you replace the app.
 
 `docs/exercises.html` is the page behind `My exercises`. The app opens it from the address in `source/Phone.mc`. If you publish your own copy, for example with GitHub Pages from the `docs` folder, change `PAGE_URL` there. It must be HTTPS. Publish `docs/sent.html` next to it.
 
-The simulator opens the page but did not pass the answer back in our tests, so check the last step on a watch.
+The simulator opens the page but did not pass the answer back in our tests. The whole way was confirmed with a fēnix 7X Pro and an iPhone, so check changes there.
 
 ## Development tools
 
