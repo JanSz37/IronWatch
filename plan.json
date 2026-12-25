@@ -22,7 +22,9 @@
         { "id": "cable-fly", "name": "Rozpiętki na wyciągu", "insteadOf": "pec-deck" },
         { "id": "pull-up", "name": "Podciąganie", "insteadOf": "lat-pulldown" },
         { "id": "wide-machine-row", "name": "Wiosło maszyna szeroko", "insteadOf": "t-bar" },
-        { "id": "low-row", "name": "Low row", "insteadOf": "high-row" },
+        { "id": "low-row-tg", "name": "Low row tg", "insteadOf": "high-row" },
+        { "id": "low-row-ps", "name": "Low row ps", "insteadOf": "high-row" },
+        { "id": "chest-press-mtx", "name": "Chest press mtx", "insteadOf": "chest-press-tg" },
         { "id": "incline-curl", "name": "Incline bench curls", "insteadOf": "preacher-curl" },
         { "id": "triceps-pushdown", "name": "Triceps wyciąg oburącz", "insteadOf": "cuffed-triceps" }
       ]
