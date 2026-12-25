@@ -29,6 +29,8 @@ IronWatch is a strength-training app for the Garmin fēnix 7X Pro, written in Mo
 You need the Connect IQ SDK, Java and a developer key. The helper script expects WSL with the simulator on Windows. See [building](docs/building.md).
 
 ```sh
+git clone https://github.com/JanSz37/IronWatch.git
+cd IronWatch
 cp plan.example.json plan.json        # then edit it, see docs/plans.md
 cp history.example.json history.json  # empty; fill it to import past workouts
 ./run.sh build                        # creates bin/IronWatch.prg
