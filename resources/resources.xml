@@ -1,5 +1,22 @@
 <resources>
-  <strings><string id="AppName">IronWatch</string></strings>
+  <strings>
+    <string id="AppName">IronWatch</string>
+    <string id="FieldExercise">Exercise</string>
+    <string id="FieldResult">Set</string>
+    <string id="FieldVolume">Volume</string>
+    <string id="FieldSets">Sets</string>
+    <string id="FieldReps">Reps</string>
+    <string id="UnitKg">kg</string>
+    <string id="UnitNone"> </string>
+  </strings>
+  <!-- Garmin Connect shows these. The ids must match Recording.mc. Every set is one lap. -->
+  <fitContributions>
+    <fitField id="0" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="0" dataLabel="@Strings.FieldExercise" unitLabel="@Strings.UnitNone"/>
+    <fitField id="1" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="1" dataLabel="@Strings.FieldResult" unitLabel="@Strings.UnitNone"/>
+    <fitField id="2" displayInChart="false" displayInActivityLaps="false" displayInActivitySummary="true" sortOrder="2" precision="0" dataLabel="@Strings.FieldVolume" unitLabel="@Strings.UnitKg"/>
+    <fitField id="3" displayInChart="false" displayInActivityLaps="false" displayInActivitySummary="true" sortOrder="3" precision="0" dataLabel="@Strings.FieldSets" unitLabel="@Strings.UnitNone"/>
+    <fitField id="4" displayInChart="false" displayInActivityLaps="false" displayInActivitySummary="true" sortOrder="4" precision="0" dataLabel="@Strings.FieldReps" unitLabel="@Strings.UnitNone"/>
+  </fitContributions>
   <drawables><bitmap id="LauncherIcon" filename="launcher_icon.svg"/></drawables>
   <jsonData id="Plan" filename="../plan.json"/>
   <jsonData id="History" filename="../history.json"/>

@@ -73,3 +73,11 @@ function activityIsSavedOrDropped(logger as Logger) as Boolean {
     Test.assert(!r.isRunning());
     return true;
 }
+
+(:test)
+function longNamesFitTheActivityField(logger as Logger) as Boolean {
+    Test.assertEqual(Format.fitText("Bench press", 40), "Bench press");
+    Test.assertEqual(Format.fitText("Bench press", 6), "Bench");
+    Test.assertEqual(Format.fitText("Ławka", 5), "Ław"); // four bytes and the end mark
+    return true;
+}

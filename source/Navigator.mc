@@ -516,6 +516,12 @@ module Format {
         return kg(s.steps) + " × " + reps(s);
     }
 
+    //! Cuts text to a number of bytes, with one left for the end mark. Letters like "ł" take two.
+    function fitText(text as String, bytes as Number) as String {
+        while (text.toUtf8Array().size() >= bytes) { text = text.substring(0, text.length() - 1) as String; }
+        return text;
+    }
+
     //! "8" for a normal set, "R5 L6" for a one-handed one.
     function reps(s as WorkSet) as String {
         var l = s.left;

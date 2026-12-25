@@ -1,10 +1,11 @@
 #!/bin/bash
-# Usage: ./run.sh build | test | app | install | logs | backup | motion
+# Usage: ./run.sh build | test | app | install | logs | backup | motion | store
 #   app      run in the Windows simulator
 #   install  save logs and app data, then copy the app to the watch connected by USB
 #   logs     copy IronWatch logs from the watch to ./logs
 #   backup   copy encrypted app data from the watch to ./backup
 #   motion   copy recorded wrist movement to ./motion and check the rep counter on it
+#   store    make bin/IronWatch.iq for the Connect IQ store, with the example plan instead of yours
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=$PWD
@@ -23,6 +24,13 @@ if [ "$MODE" = test ]; then
     # Tests wipe storage, so they get their own app id and never touch real sessions.
     OUT=bin/IronWatch-test.prg; JUNGLE=test.jungle; FLAGS=(-t)
     sed -E 's/(application id=")[0-9a-f]{8}/\100000000/' manifest.xml > bin/manifest-test.xml
+fi
+if [ "$MODE" = store ]; then
+    COPY=$(mktemp -d /tmp/ironwatch-store.XXXXXX)
+    cp -r manifest.xml monkey.jungle resources source tests "$COPY/"
+    for f in plan history; do cp $f.example.json "$COPY/$f.json"; done
+    "$SDK/monkeyc" -e -r -f "$COPY/monkey.jungle" -y "$CIQ/developer_key.der" -o "$ROOT/bin/IronWatch.iq" -w
+    ls -l bin/IronWatch.iq; exit
 fi
 "$SDK/monkeyc" -f "$JUNGLE" -d $DEVICE -y "$CIQ/developer_key.der" -o "$OUT" -w "${FLAGS[@]}"
 [ "$MODE" = build ] && exit

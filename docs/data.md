@@ -79,7 +79,10 @@ The app records the workout as a strength training activity named after the plan
 
 - It starts with your first set and ends when you finish the workout. Rest and browsing are included.
 - The watch measures heart rate and calories itself, from your user profile. The app does not calculate them.
-- Weights and reps are not part of the activity.
+- Every set is a lap with two fields: the exercise and the result, for example `52.5 kg x 6`. The lap also covers the rest after the set. Totals are in the activity summary: volume, sets and reps.
+- Garmin's own exercise list stays empty, because apps cannot write to it.
+- Garmin Connect shows the fields only for apps it knows from the Connect IQ store. See [building](building.md#garmin-connect-fields).
+- A set corrected after the next one has started keeps its old lap. The totals are right.
 - Recordings under 2 minutes are discarded.
 - If you leave the app during a workout, the activity so far is saved. When you come back and start another set, a second activity begins. Your IronWatch session stays in one piece.
 - Do not run Garmin's own strength activity for the same workout, or you will have it twice.

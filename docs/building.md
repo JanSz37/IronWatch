@@ -76,6 +76,7 @@ WATCH_NAME=IronWatch
 | `./run.sh install` | Builds, copies logs and app data from the watch, then copies the app to the watch. Creates the log file if needed. |
 | `./run.sh logs` | Builds, then copies logs from the watch to `./logs/<date_time>/` |
 | `./run.sh backup` | Builds, then copies the encrypted app data to `./backup/<date_time>/` |
+| `./run.sh store` | Makes `bin/IronWatch.iq` for the Connect IQ store, with the example plan |
 | `./run.sh motion` | Copies recorded wrist movement and checks the rep counter on it, see [rep counter](rep-counter.md#on-your-own-sets) |
 
 `app` and `test` start the simulator if it is not running.
@@ -104,6 +105,16 @@ monkeyc -f monkey.jungle -d fenix7xpro -y path/to/developer_key.der -o bin/IronW
 Keep the same file name for later updates, or the app starts with empty data.
 
 Back up your logs before you replace the app.
+
+## Garmin Connect fields
+
+Garmin Connect takes the names of the exercise, set and total fields from the Connect IQ store, not from the app on the watch. A private beta is enough:
+
+1. Put your own app id in `manifest.xml`: 32 random hex digits. Do this before the first install, because an app with a new id starts without data.
+2. Run `./run.sh store`. It makes `bin/IronWatch.iq` with the example plan, so your own plan is not uploaded.
+3. Upload the file in the [Connect IQ developer dashboard](https://apps.garmin.com/developer/dashboard) and check "Beta App". Only you can see it.
+
+Use the same developer key for every upload.
 
 ## Development tools
 
