@@ -30,6 +30,7 @@ Fields are separated by `;`. Times are Unix time in seconds. A session id is a n
 | `EDIT;session;order;kg;reps` | A saved set is edited |
 | `DELETE;session` | A session is deleted |
 | `ACTIVITY;session;start;seconds;kcal;result` | A Garmin activity ends. `result` is `saved`, `discarded` or `error`. |
+| `PHONE;ask;app` | The phone was asked to open the exercise page. `app` is `Connect IQ`, `Garmin Connect` or `no phone`. |
 | `PHONE;code;result` | An answer from the phone page. `code` is a Garmin or HTTP code, `result` is `list` or `nothing`. |
 | `IMPORT;session;plan;sets` | A session is imported from `history.json` |
 

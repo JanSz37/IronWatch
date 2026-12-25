@@ -342,7 +342,7 @@ class Navigator {
 
     private function openPhone() as Void {
         var p = phone;
-        message = p != null && p.open() ? "Check your phone" : "No phone";
+        message = p != null ? p.open() : "No phone";
     }
 
     //! The list edited on the phone. A wrong one is refused as a whole.
