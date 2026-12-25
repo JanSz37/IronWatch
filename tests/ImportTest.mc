@@ -25,7 +25,7 @@ function bundledHistoryImportsCompletely(logger as Logger) as Boolean {
 (:test)
 function historyIsImportedOnce(logger as Logger) as Boolean {
     var t = Fixture.T0;                            // later than the imported days
-    var day = 1796799240;                          // 09.12
+    var day = 1796799240;                          // 9 Dec
     var plan = { "version" => 1, "plans" => [
         { "name" => "Upper", "exercises" => [
             { "id" => "bench", "name" => "Bench", "startKg" => 80 },
@@ -52,11 +52,11 @@ function historyIsImportedOnce(logger as Logger) as Boolean {
         counts += Format.day(s.id) + s.name + s.sets.size() + " ";
     }
     logger.debug(counts);
-    Test.assertEqual(counts, "11.12Upper4 10.12Upper1 09.12Lower3 ");
+    Test.assertEqual(counts, "11 DecUpper4 10 DecUpper1 9 DecLower3 ");
     var upper = w.session(ids[1]) as Session;
     var lower = w.session(ids[3]) as Session;
-    Test.assertEqual(Format.result(upper.setsOf("triceps", true)[1]), "20 × P7 L9");
-    Test.assertEqual(Format.result(lower.setsOf("squat", false)[2]), "42,5 × 6");
+    Test.assertEqual(Format.result(upper.setsOf("triceps", true)[1]), "20 × R7 L9");
+    Test.assertEqual(Format.result(lower.setsOf("squat", false)[2]), "42.5 × 6");
     Test.assertEqual(upper.minutes(), 0);
 
     w = new Workout(plan, t + 100);                // restart
@@ -64,7 +64,7 @@ function historyIsImportedOnce(logger as Logger) as Boolean {
     Test.assertEqual(Store.ids().toString(), ids.toString());
     Test.assertEqual(w.active.id, activeId);
     var nav = new Navigator(w);
-    Test.assertEqual(nav.previousResults().toString(), ["11.12  77,5 × 6", "10.12  75 × 5"].toString());
+    Test.assertEqual(nav.previousResults().toString(), ["11 Dec  77.5 × 6", "10 Dec  75 × 5"].toString());
     return true;
 }
 
@@ -100,27 +100,27 @@ function appStartsWithSessions(logger as Logger) as Boolean {
     Application.Storage.clearValues();
     var nav = new Navigator(new Workout(TwoPlans.plans(), t));
     nav.openHome();
-    Test.assertEqual(WithExtras.titles(nav), ">+ Nowa sesja,Diagnostyka,Wyjdź");
+    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Diagnostics,Exit");
     Buttons.press(nav, "M", t);                    // no workout to go back to
     Test.assertEqual((nav.overlay as Overlay).level, SESSIONS);
     Buttons.press(nav, "G", t + 1);
-    Test.assertEqual(Buttons.selected(nav), "NOWA SESJA|Upper|");
+    Test.assertEqual(Buttons.selected(nav), "NEW SESSION|Upper|");
     Buttons.press(nav, "G", t + 2);
     Test.assert(nav.overlay == null);
 
     nav = new Navigator(new Workout(TwoPlans.plans(), t + 10)); // nothing recorded, so no session
     nav.openHome();
-    Test.assertEqual(WithExtras.titles(nav), ">+ Nowa sesja,Diagnostyka,Wyjdź");
+    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Diagnostics,Exit");
     Buttons.press(nav, "GGGG++G", t + 20);
     nav = new Navigator(new Workout(TwoPlans.plans(), t + 40)); // an unfinished one is first
     nav.openHome();
-    Test.assertEqual(WithExtras.titles(nav), ">UpperTeraz,Zakończ trening,+ Nowa sesja,Diagnostyka,Wyjdź");
+    Test.assertEqual(WithExtras.titles(nav), ">UpperNow,Finish workout,+ New session,Diagnostics,Exit");
     Buttons.press(nav, "G", t + 41);
     Test.assert(nav.overlay == null);
     TwoPlans.finish(nav, t + 50);
-    Test.assertEqual(WithExtras.titles(nav), ">+ Nowa sesja,Upper" + Format.day(t) + " · 1,Diagnostyka,Wyjdź");
+    Test.assertEqual(WithExtras.titles(nav), ">+ New session,Upper" + Format.day(t) + " · 1,Diagnostics,Exit");
     Buttons.press(nav, "G", t + 60);
-    Test.assertEqual(Buttons.selected(nav), "NOWA SESJA|Lower|");
+    Test.assertEqual(Buttons.selected(nav), "NEW SESSION|Lower|");
     Buttons.press(nav, "BB", t + 61);
     Test.assert(nav.exitRequested);
     return true;
@@ -131,7 +131,7 @@ function importKeepsOrderAndRejectsMistakes(logger as Logger) as Boolean {
     Test.assertEqual(Import.insert([50, 90, 70, 20] as Array<Number>, 60).toString(), [50, 90, 70, 60, 20].toString());
     Test.assertEqual(Import.insert([50] as Array<Number>, 60).toString(), [50, 60].toString());
     var w = Fixture.clean();
-    var bad = { "sessions" => [{ "startedAt" => 5, "plan" => "Push A", "exercises" => [{ "id" => "brak", "sets" => [[10, 5]] }] }] };
+    var bad = { "sessions" => [{ "startedAt" => 5, "plan" => "Push A", "exercises" => [{ "id" => "none", "sets" => [[10, 5]] }] }] };
     Test.assert(!Steps.runAll(bad as Dictionary, w));
     Test.assertEqual(Store.ids().size(), 1);
     return true;

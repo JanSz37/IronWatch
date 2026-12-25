@@ -80,13 +80,13 @@ class MainView extends WatchUi.View {
         } else {
             var isRight = d.hand == RIGHT;
             drawTicks(dc, d.currentReps(), ORANGE);
-            text(dc, 36, "KOREKTA" + handName(d.hand), 15, ORANGE, 124);
+            text(dc, 36, "REVIEW" + handName(d.hand), 15, ORANGE, 124);
             text(dc, 57, weight + " kg · " + name, 19, WHITE, 172);
             text(dc, 97, d.currentReps().toString(), 62, WHITE, 150);
-            text(dc, 131, d.hand == LEFT ? "powtórzeń · P " + d.reps : "powtórzeń", 17, GREY, 170);
-            pill(dc, 158, isRight ? "START: lewa ręka" : "START: kolejna seria", ORANGE, BLACK, 182);
+            text(dc, 131, d.hand == LEFT ? "reps · R " + d.reps : "reps", 17, GREY, 170);
+            pill(dc, 158, isRight ? "START: left hand" : "START: next set", ORANGE, BLACK, 182);
             target(35, 142, 190, 32, KEY_GO, null);
-            pill(dc, 191, isRight ? "BACK: pomiń lewą" : "BACK: następne ćw.", DARK, WHITE, 170);
+            pill(dc, 191, isRight ? "BACK: skip left" : "BACK: next exercise", DARK, WHITE, 170);
             target(40, 175, 180, 34, KEY_BACK, null);
         }
         var rest = w.restSeconds(now);
@@ -94,15 +94,15 @@ class MainView extends WatchUi.View {
         if (message != null) { text(dc, 224, message, 16, ORANGE, 140); }
         else if (mode == LIVE && _nav.previousResults().size() > 0) { text(dc, 224, _nav.previousResults()[0], 16, GREY, 140); }
         else if (mode == LIVE && _nav.motion.diagnostics) { text(dc, 224, _nav.motion.strength() + " mG", 16, GREY, 130); }
-        else if (rest != null) { text(dc, 228, "Przerwa " + Format.clock(rest), 16, GREY, 130); }
+        else if (rest != null) { text(dc, 228, "Rest " + Format.clock(rest), 16, GREY, 130); }
     }
 
     private function handName(hand as Number) as String {
-        return hand == RIGHT ? " · PRAWA" : (hand == LEFT ? " · LEWA" : "");
+        return hand == RIGHT ? " · RIGHT" : (hand == LEFT ? " · LEFT" : "");
     }
 
     private function weightUnit() as String {
-        return _nav.fine ? "kg · krok 0,25" : "kg";
+        return _nav.fine ? "kg · step 0.25" : "kg";
     }
 
     //! Ring position, so that one step always moves it by one tick.
@@ -112,19 +112,19 @@ class MainView extends WatchUi.View {
 
     private function drawHeader(dc as Dc, s as Session, name as String, lift as Number) as Void {
         var d = s.draft;
-        var suffix = d != null ? handName(d.hand) : (s.oneHanded[s.current] ? " · 1 RĘKA" : "");
-        text(dc, 43 - lift, "SERIA " + (s.ordersFor(s.current).size() + 1) + suffix, 16, suffix.length() > 0 ? ORANGE : GREY, 130);
+        var suffix = d != null ? handName(d.hand) : (s.oneHanded[s.current] ? " · 1 HAND" : "");
+        text(dc, 43 - lift, "SET " + (s.ordersFor(s.current).size() + 1) + suffix, 16, suffix.length() > 0 ? ORANGE : GREY, 130);
         text(dc, 67 - lift, name, 24, WHITE, 176);
     }
 
     private function drawEdit(dc as Dc, o as Overlay) as Void {
         drawTicks(dc, o.onWeight ? weightTurn(o.steps) : o.currentReps(), ORANGE);
-        text(dc, 40, "EDYCJA · S" + (o.pos + 1), 16, ORANGE, 118);
+        text(dc, 40, "EDIT · S" + (o.pos + 1), 16, ORANGE, 118);
         text(dc, 63, _nav.title(o), 21, WHITE, 180);
         text(dc, 107, o.onWeight ? Format.kg(o.steps) : o.currentReps().toString(), 66, WHITE, 190);
-        text(dc, 152, o.onWeight ? weightUnit() : (o.left == null ? "powtórzeń" : (o.onLeft ? "powt. lewą ręką" : "powt. prawą ręką")), 18, GREY, 150);
-        pill(dc, 180, o.onWeight ? "START: zapisz" : "START: dalej", ORANGE, BLACK, 140);
-        text(dc, 213, o.onWeight || o.onLeft ? "BACK: wróć" : "BACK: anuluj", 16, GREY, 140);
+        text(dc, 152, o.onWeight ? weightUnit() : (o.left == null ? "reps" : (o.onLeft ? "reps, left hand" : "reps, right hand")), 18, GREY, 150);
+        pill(dc, 180, o.onWeight ? "START: save" : "START: next", ORANGE, BLACK, 140);
+        text(dc, 213, o.onWeight || o.onLeft ? "BACK: go back" : "BACK: cancel", 16, GREY, 140);
         target(55, 164, 150, 32, KEY_GO, null);
         target(65, 197, 130, 34, KEY_BACK, null);
         if (o.onWeight) { target(35, 76, 190, 87, KEY_FINE, null); }
@@ -142,19 +142,19 @@ class MainView extends WatchUi.View {
     private function drawTotals(dc as Dc, o as Overlay, s as Session) as Void {
         text(dc, 38, s.name + " · " + Format.day(s.sets[0].startedAt), 18, ORANGE, 140);
         text(dc, 79, Format.thousands(s.volume()) + " kg", 46, WHITE, 200);
-        text(dc, 113, "Serie " + s.sets.size() + " · Powt. " + s.totalReps(), 20, WHITE, 210);
-        text(dc, 137, s.minutes() == 0 ? "Czas nieznany" : "Czas " + s.minutes() + " min", 20, WHITE, 210);
+        text(dc, 113, "Sets " + s.sets.size() + " · Reps " + s.totalReps(), 20, WHITE, 210);
+        text(dc, 137, s.minutes() == 0 ? "Time unknown" : "Time " + s.minutes() + " min", 20, WHITE, 210);
         var last = _nav.history.samePlan(s);
         if (last != null) {
             var change = s.volume() - last.volume();
-            text(dc, 163, (change < 0 ? "-" : "+") + Format.thousands(change < 0 ? -change : change) + " kg od "
+            text(dc, 163, (change < 0 ? "-" : "+") + Format.thousands(change < 0 ? -change : change) + " kg since "
                 + Format.day(last.sets[0].startedAt), 18, change > 0 ? MINT : GREY, 200);
         }
         if (s.id == _nav.workout.active.id) {
-            pill(dc, 197, "START: zakończ", ORANGE, BLACK, 150);
+            pill(dc, 197, "START: finish", ORANGE, BLACK, 150);
             target(45, 178, 170, 38, KEY_GO, null);
         } else if (o.justFinished) {
-            text(dc, 197, "Zapisano", 18, GREY, 150);
+            text(dc, 197, "Saved", 18, GREY, 150);
         }
     }
 
@@ -179,7 +179,7 @@ class MainView extends WatchUi.View {
         if (older.size() == 0) { return; }
         var last = Sets.best(older[0].setsOf(id, isOneHanded));
         var isBetter = Sets.isBetter(Sets.best(s.setsOf(id, isOneHanded)), last);
-        text(dc, 203, "Ostatnio " + Format.result(last), 17, isBetter ? MINT : GREY, 170);
+        text(dc, 203, "Last time " + Format.result(last), 17, isBetter ? MINT : GREY, 170);
         if (isBetter) {
             dc.setColor(MINT, Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon([[px(130), px(51)], [px(122), px(62)], [px(138), px(62)]] as Array<[Numeric, Numeric]>);

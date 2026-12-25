@@ -8,7 +8,7 @@ module OneHand {
     function enable(nav as Navigator, at as Number) as Void {
         Buttons.press(nav, "BG", at);
         var o = nav.overlay as Overlay;
-        while (!nav.row(o, o.pos).title.equals("Jednorącz")) { Buttons.press(nav, "-", at); }
+        while (!nav.row(o, o.pos).title.equals("One-handed")) { Buttons.press(nav, "-", at); }
         Buttons.press(nav, "G", at);
         Test.assert(nav.overlay == null);
     }
@@ -35,7 +35,7 @@ function rightThenLeftIsOneSet(logger as Logger) as Boolean {
     Test.assertEqual(s.totalReps(), 11);
     Test.assertEqual(s.volume(), 880);
     s = new Workout(Fixture.plan(), t + 100).active;
-    Test.assertEqual(Format.result(s.sets[0]), "80 × P5 L6");
+    Test.assertEqual(Format.result(s.sets[0]), "80 × R5 L6");
     Test.assert(s.oneHanded[0] && !s.oneHanded[1]);
     return true;
 }
@@ -47,10 +47,10 @@ function leftHandCanBeSkipped(logger as Logger) as Boolean {
     OneHand.enable(nav, t);
     Buttons.press(nav, "GG++B", t + 10);
     Test.assertEqual(nav.workout.active.current, 0);
-    Test.assertEqual(Format.result(nav.workout.active.sets[0]), "80 × P2 L0");
+    Test.assertEqual(Format.result(nav.workout.active.sets[0]), "80 × R2 L0");
     Buttons.press(nav, "GG+GG+B", t + 30);         // the second set has both hands, BACK moves on
     Test.assertEqual((nav.overlay as Overlay).level, NEXT);
-    Test.assertEqual(Format.result(nav.workout.active.sets[1]), "80 × P1 L1");
+    Test.assertEqual(Format.result(nav.workout.active.sets[1]), "80 × R1 L1");
     return true;
 }
 
@@ -77,11 +77,11 @@ function oneHandedSetCanBeEdited(logger as Logger) as Boolean {
     OneHand.enable(nav, t);
     Buttons.press(nav, "GG+++++GG++++++G", t + 10);
     Buttons.press(nav, "BG-", t + 40);
-    Test.assertEqual(Buttons.selected(nav), "Ławka płaska|80 kg × P5 L6|S1");
+    Test.assertEqual(Buttons.selected(nav), "Bench press|80 kg × R5 L6|S1");
     Buttons.press(nav, "G+G-G+G", t + 50);         // right 6, left 5, weight 81
-    Test.assertEqual(Buttons.selected(nav), "Ławka płaska|81 kg × P6 L5|S1");
+    Test.assertEqual(Buttons.selected(nav), "Bench press|81 kg × R6 L5|S1");
     Buttons.press(nav, "G+G+GBBB", t + 70);        // back through all three screens
-    Test.assertEqual(Buttons.selected(nav), "Ławka płaska|81 kg × P6 L5|S1");
+    Test.assertEqual(Buttons.selected(nav), "Bench press|81 kg × R6 L5|S1");
     return true;
 }
 
@@ -95,12 +95,12 @@ function oneHandedHistoryIsSeparate(logger as Logger) as Boolean {
     nav.workout.active.weights[0] = 120;
     Buttons.press(nav, "GG+++++GG++++++G", t + 110);
     TwoPlans.finish(nav, t + 200);
-    TwoPlans.pick(nav, "+ Nowa sesja", t + d);
+    TwoPlans.pick(nav, "+ New session", t + d);
     Buttons.press(nav, "+G", t + d);
     Test.assert(!nav.workout.active.oneHanded[0]); // a new session starts with both hands
     Test.assertEqual(nav.previousResults().toString(), [Format.day(t) + "  80 × 8"].toString());
     OneHand.enable(nav, t + d + 10);
-    Test.assertEqual(nav.previousResults().toString(), [Format.day(t) + "  30 × P5 L6"].toString());
+    Test.assertEqual(nav.previousResults().toString(), [Format.day(t) + "  30 × R5 L6"].toString());
     return true;
 }
 
@@ -119,7 +119,7 @@ function modeCannotChangeDuringSet(logger as Logger) as Boolean {
     w.toggleOneHanded(0, t + 100);
     w.startSet(t + 101);
     Test.assert(w.canDetect());                    // right hand wears the watch
-    raw.put("watchHand", "noga");
+    raw.put("watchHand", "foot");
     Test.assert(Plan.problem(raw) != null);
     return true;
 }
@@ -136,7 +136,7 @@ function planCanStartOneHanded(logger as Logger) as Boolean {
     Test.assert(w.active.oneHanded[0] && !w.active.oneHanded[1]);
     w.toggleOneHanded(0, t + 5);                   // the choice survives a restart
     Test.assert(!new Workout(raw, t + 10).active.oneHanded[0]);
-    exercises[0].put("oneHanded", "tak");
+    exercises[0].put("oneHanded", "yes");
     Test.assert(Plan.problem(raw) != null);
     return true;
 }

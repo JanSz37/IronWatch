@@ -12,13 +12,13 @@ module Plan {
 
     //! Returns a user-facing error, or null when the file is valid.
     function problem(raw as Object?) as String? {
-        if (!(raw instanceof Dictionary)) { return "Plan nie jest obiektem JSON."; }
-        if (!isOne(raw["version"] as Object?)) { return "Wymagane: version 1."; }
+        if (!(raw instanceof Dictionary)) { return "Not a JSON object."; }
+        if (!isOne(raw["version"] as Object?)) { return "version must be 1."; }
         if (raw.hasKey("plans") && (!(raw["plans"] instanceof Array) || (raw["plans"] as Array).size() == 0)) {
-            return "plans musi być niepustą listą.";
+            return "plans must be a non-empty list.";
         }
         var watchHand = raw["watchHand"] as Object?;
-        if (watchHand != null && !watchHand.equals("left") && !watchHand.equals("right")) { return "watchHand: left albo right."; }
+        if (watchHand != null && !watchHand.equals("left") && !watchHand.equals("right")) { return "watchHand: left or right."; }
         var plans = list(raw);
         var planNames = {} as Dictionary<String, Boolean>;
         var exerciseNames = {} as Dictionary<String, String>;
@@ -37,36 +37,36 @@ module Plan {
     }
 
     function planProblem(plan as Object?, planNames as Dictionary<String, Boolean>, exerciseNames as Dictionary<String, String>) as String? {
-        if (!(plan instanceof Dictionary)) { return "Plan nie jest obiektem JSON."; }
+        if (!(plan instanceof Dictionary)) { return "Not a JSON object."; }
         var exercises = plan["exercises"] as Object?;
         if (!isText(plan["name"] as Object?) || !(exercises instanceof Array) || exercises.size() == 0) {
-            return "Plan wymaga name i exercises.";
+            return "A plan needs name and exercises.";
         }
-        if (plan.hasKey("extra") && !(plan["extra"] instanceof Array)) { return "extra musi być listą."; }
+        if (plan.hasKey("extra") && !(plan["extra"] instanceof Array)) { return "extra must be a list."; }
         exercises = exercisesOf(plan);
         var planName = plan["name"] as String;
-        if (planNames.hasKey(planName)) { return "Powtórzony plan: " + planName; }
+        if (planNames.hasKey(planName)) { return "Duplicate plan: " + planName; }
         planNames.put(planName, true);
         var seen = {} as Dictionary<String, Boolean>;
         for (var i = 0; i < exercises.size(); i++) {
             var e = exercises[i] as Object?;
             if (!(e instanceof Dictionary) || !isText(e["id"] as Object?) || !isText(e["name"] as Object?)) {
-                return planName + ", ćwiczenie " + (i + 1) + ": brak id lub nazwy.";
+                return planName + ", exercise " + (i + 1) + ": no id or name.";
             }
             var id = e["id"] as String;
             var name = e["name"] as String;
-            if (seen.hasKey(id)) { return "Powtórzone id: " + id; }
+            if (seen.hasKey(id)) { return "Duplicate id: " + id; }
             seen.put(id, true);
             // One id must mean one exercise, because history is matched by id.
             var known = exerciseNames[id];
-            if (known != null && !known.equals(name)) { return "Id " + id + " ma dwie nazwy."; }
+            if (known != null && !known.equals(name)) { return "Id " + id + " has two names."; }
             exerciseNames.put(id, name);
             var oneHanded = e["oneHanded"] as Object?;
-            if (oneHanded != null && !(oneHanded instanceof Boolean)) { return name + ": oneHanded to true lub false."; }
+            if (oneHanded != null && !(oneHanded instanceof Boolean)) { return name + ": oneHanded must be true or false."; }
             var insteadOf = e["insteadOf"] as Object?;
-            if (insteadOf != null && (i < (plan["exercises"] as Array).size() || !isUsual(plan, insteadOf))) { return name + ": insteadOf wskazuje złe id."; }
+            if (insteadOf != null && (i < (plan["exercises"] as Array).size() || !isUsual(plan, insteadOf))) { return name + ": insteadOf has a wrong id."; }
             if (toSteps(e["startKg"] as Object?) == null) {
-                return name + ": ciężar 0-998,75 co 0,25 kg.";
+                return name + ": weight 0-998.75 in 0.25 kg steps.";
             }
         }
         return null;

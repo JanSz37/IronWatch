@@ -10,8 +10,8 @@ module Fixture {
         return {
             "version" => 1, "name" => "Push A",
             "exercises" => [
-                { "id" => "bench", "name" => "Ławka płaska", "startKg" => 80 },
-                { "id" => "incline", "name" => "Hantle skos", "startKg" => 32.5 },
+                { "id" => "bench", "name" => "Bench press", "startKg" => 80 },
+                { "id" => "incline", "name" => "Incline dumbbells", "startKg" => 32.5 },
                 { "id" => "ohp", "name" => "OHP" }
             ]
         } as Dictionary;
@@ -242,7 +242,7 @@ function badPlansAreRejected(logger as Logger) as Boolean {
     Test.assert(Plan.problem(null) != null);
     Test.assert(Plan.problem({ "version" => 1, "name" => "x", "exercises" => [] }) != null);
     var bad = [
-        { "id" => "bench", "name" => "Duplikat" }, { "id" => "x", "name" => "  " }, { "name" => "Bez id" },
+        { "id" => "bench", "name" => "Duplicate" }, { "id" => "x", "name" => "  " }, { "name" => "No id" },
         { "id" => "x", "name" => "x", "startKg" => 81.1 }, { "id" => "x", "name" => "x", "startKg" => -1.25 },
         { "id" => "x", "name" => "x", "startKg" => 1000 }, { "id" => "x", "name" => "x", "startKg" => "80" }
     ] as Array<Object>;
@@ -298,6 +298,7 @@ function oldWeightsAreConvertedOnce(logger as Logger) as Boolean {
     for (var restart = 0; restart < 3; restart++) {
         var w = new Workout(Fixture.plan(), t + 200);
         w.save(t + 200);
+        Test.assertEqual(w.active.exerciseNames[0], "Ławka"); // non-ASCII names survive storage
         Test.assertEqual(w.active.weights.toString(), [305, 180].toString());
         Test.assertEqual(w.active.startSteps.toString(), [320, 0].toString());
         Test.assertEqual((w.active.draft as WorkSet).steps, 305);

@@ -9,9 +9,9 @@ module TwoPlans {
     function plans() as Dictionary {
         return { "version" => 1, "plans" => [
             { "name" => "Upper", "exercises" => [
-                { "id" => "bench", "name" => "Ławka", "startKg" => 80 }, { "id" => "ohp", "name" => "OHP", "startKg" => 45 }] },
+                { "id" => "bench", "name" => "Bench", "startKg" => 80 }, { "id" => "ohp", "name" => "OHP", "startKg" => 45 }] },
             { "name" => "Lower", "exercises" => [
-                { "id" => "squat", "name" => "Przysiad", "startKg" => 100 }, { "id" => "ohp", "name" => "OHP", "startKg" => 40 }] }
+                { "id" => "squat", "name" => "Squat", "startKg" => 100 }, { "id" => "ohp", "name" => "OHP", "startKg" => 40 }] }
         ] } as Dictionary;
     }
 
@@ -57,7 +57,7 @@ module TwoPlans {
     }
 
     function finish(nav as Navigator, at as Number) as Void {
-        pick(nav, "Zakończ trening", at);
+        pick(nav, "Finish workout", at);
         Buttons.press(nav, "GB", at);
     }
 }
@@ -81,8 +81,8 @@ function earlierResultsMatchSetAndExercise(logger as Logger) as Boolean {
     TwoPlans.add(nav, 290, 8, t + 2 * d + 100);
     TwoPlans.finish(nav, t + 2 * d + 200);
     Test.assertEqual(nav.workout.active.name, "Lower");
-    TwoPlans.pick(nav, "+ Nowa sesja", t + 3 * d); // choose Upper instead of Lower
-    Test.assertEqual(Buttons.selected(nav), "NOWA SESJA|Lower|");
+    TwoPlans.pick(nav, "+ New session", t + 3 * d); // choose Upper instead of Lower
+    Test.assertEqual(Buttons.selected(nav), "NEW SESSION|Lower|");
     Buttons.press(nav, "+G", t + 3 * d + 5);
     Test.assertEqual(nav.workout.active.name, "Upper");
 
@@ -91,7 +91,7 @@ function earlierResultsMatchSetAndExercise(logger as Logger) as Boolean {
     var three = Format.day(t + 2 * d);
     Test.assertEqual(nav.previousResults().toString(), [three + "  80 × 8", one + "  75 × 9"].toString());
     TwoPlans.add(nav, 320, 9, t + 3 * d + 10);
-    Test.assertEqual(nav.previousResults().toString(), [three + "  72,5 × 8", one + "  70 × 8"].toString());
+    Test.assertEqual(nav.previousResults().toString(), [three + "  72.5 × 8", one + "  70 × 8"].toString());
     TwoPlans.add(nav, 300, 9, t + 3 * d + 110);
     Test.assertEqual(nav.previousResults().toString(), [three + "  -", one + "  65 × 7"].toString());
     nav.workout.choose(1, t + 3 * d + 200);        // OHP was done only on the Lower day
@@ -108,7 +108,7 @@ function editedHistoryIsShownAtOnce(logger as Logger) as Boolean {
     var nav = TwoPlans.clean();
     TwoPlans.add(nav, 300, 9, t);
     TwoPlans.finish(nav, t + 100);
-    TwoPlans.pick(nav, "+ Nowa sesja", t + 200);
+    TwoPlans.pick(nav, "+ New session", t + 200);
     Buttons.press(nav, "+G", t + 210);
     Test.assertEqual(nav.previousResults()[0], Format.day(t) + "  75 × 9");
     TwoPlans.openOld(nav, 1, t + 300);
@@ -121,14 +121,14 @@ function editedHistoryIsShownAtOnce(logger as Logger) as Boolean {
 function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var nav = TwoPlans.clean();
-    TwoPlans.pick(nav, "Zakończ trening", t);
+    TwoPlans.pick(nav, "Finish workout", t);
     Test.assertEqual(nav.message as String, nav.NO_SETS);
     TwoPlans.add(nav, 300, 10, t);                 // 750 kg
     nav.workout.startSet(t + 240);
     nav.workout.finishSet(t + 300);
     nav.workout.adjust(10);                        // still under review
     var id = nav.workout.active.id;
-    TwoPlans.pick(nav, "Zakończ trening", t + 310);
+    TwoPlans.pick(nav, "Finish workout", t + 310);
     var o = nav.overlay as Overlay;
     Test.assertEqual(o.level, SUMMARY);
     Test.assertEqual(o.session.sets.size(), 2);    // the reviewed set was saved
@@ -148,7 +148,7 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Buttons.press(nav, "G", t + 340);              // a second press does nothing
     Test.assertEqual(Store.ids().size(), 2);
     Buttons.press(nav, "B", t + 345);
-    Test.assertEqual(Buttons.selected(nav), "SESJE|+ Nowa sesja|");
+    Test.assertEqual(Buttons.selected(nav), "SESSIONS|+ New session|");
     Test.assert(!nav.workout.isOpen);
     TwoPlans.openOld(nav, 2, t + 350);
     Buttons.press(nav, "G", t + 350);              // its only trained exercise, then the summary
@@ -158,7 +158,7 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Buttons.press(nav, "G", t + 370);
     Test.assertEqual(Store.ids().size(), 2);
     Buttons.press(nav, "B", t + 375);
-    Test.assertEqual(Buttons.selected(nav), "ĆWICZENIA|Podsumowanie|");
+    Test.assertEqual(Buttons.selected(nav), "EXERCISES|Summary|");
     return true;
 }
 
@@ -172,8 +172,8 @@ function bestSetPrefersWeight(logger as Logger) as Boolean {
     c.reps = 9;
     Test.assertEqual(Sets.best([a, b, c] as Array<WorkSet>).reps, 9);
     Test.assert(!Sets.isBetter(a, a));
-    Test.assertEqual(Format.thousands(5840), "5 840");
-    Test.assertEqual(Format.thousands(12005), "12 005");
+    Test.assertEqual(Format.thousands(5840), "5,840");
+    Test.assertEqual(Format.thousands(12005), "12,005");
     return true;
 }
 
@@ -185,7 +185,7 @@ function planFileWithManyPlans(logger as Logger) as Boolean {
     (twice["plans"] as Array<Object>).add((twice["plans"] as Array<Object>)[0]);
     Test.assert(Plan.problem(twice) != null);
     var renamed = TwoPlans.plans();
-    (renamed["plans"] as Array<Object>).add({ "name" => "X", "exercises" => [{ "id" => "bench", "name" => "Inna" }] });
+    (renamed["plans"] as Array<Object>).add({ "name" => "X", "exercises" => [{ "id" => "bench", "name" => "Other" }] });
     Test.assert(Plan.problem(renamed) != null);
     return true;
 }

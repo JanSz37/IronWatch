@@ -77,14 +77,14 @@ function diagnosticsListComparesSets(logger as Logger) as Boolean {
     Buttons.press(nav, "G", t + 10);
     nav.workout.setDetected(5);
     Buttons.press(nav, "GGBB---G", t + 20);
-    Test.assertEqual(Buttons.selected(nav), "ODCZYT / WYNIK|Zapis ruchu|WYŁ.");
+    Test.assertEqual(Buttons.selected(nav), "READING / RESULT|Motion log|OFF");
     Buttons.press(nav, "G-", t + 30);
     Test.assert(nav.motion.diagnostics);
-    Test.assertEqual(Buttons.selected(nav), "ODCZYT / WYNIK|Trafione|1 z 2");
+    Test.assertEqual(Buttons.selected(nav), "READING / RESULT|Exact|1 of 2");
     Buttons.press(nav, "-", t + 32);
-    Test.assertEqual(Buttons.selected(nav), "ODCZYT / WYNIK|Ławka płaska|5 / 5");
+    Test.assertEqual(Buttons.selected(nav), "READING / RESULT|Bench press|5 / 5");
     Buttons.press(nav, "-", t + 33);
-    Test.assertEqual(Buttons.selected(nav), "ODCZYT / WYNIK|Ławka płaska|-- / 3");
+    Test.assertEqual(Buttons.selected(nav), "READING / RESULT|Bench press|-- / 3");
     Test.assert(new Motion(nav.workout).diagnostics); // remembered
     nav.motion.stop();
     return true;

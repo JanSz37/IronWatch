@@ -55,9 +55,9 @@ class Overlay {
 
 //! Turns button presses into workout actions and list navigation. Draws nothing.
 class Navigator {
-    const FINISH_FIRST = "Zakończ serię";
-    const NO_SPACE = "Brak miejsca";
-    const NO_SETS = "Brak serii";
+    const FINISH_FIRST = "Finish the set";
+    const NO_SPACE = "No space";
+    const NO_SETS = "No sets";
     private const ROW_NEW = -1;
     private const ROW_FINISH = -2;
     private const ROW_DIAGNOSTICS = -3;
@@ -389,13 +389,13 @@ class Navigator {
     }
 
     function title(o as Overlay) as String {
-        if (o.level == SESSIONS) { return "SESJE"; }
-        if (o.level == EXERCISES) { return "ĆWICZENIA"; }
-        if (o.level == CONFIRM_NEW) { return "NOWA SESJA"; }
-        if (o.level == CONFIRM_DELETE) { return "USUNĄĆ " + Format.day(o.session.sets[0].startedAt) + "?"; }
-        if (o.level == NEXT) { return "CO DALEJ?"; }
-        if (o.level == DONE) { return "ZROBIONE"; }
-        if (o.level == DIAGNOSTICS) { return "ODCZYT / WYNIK"; }
+        if (o.level == SESSIONS) { return "SESSIONS"; }
+        if (o.level == EXERCISES) { return "EXERCISES"; }
+        if (o.level == CONFIRM_NEW) { return "NEW SESSION"; }
+        if (o.level == CONFIRM_DELETE) { return "DELETE " + Format.day(o.session.sets[0].startedAt).toUpper() + "?"; }
+        if (o.level == NEXT) { return "WHAT NEXT?"; }
+        if (o.level == DONE) { return "DONE"; }
+        if (o.level == DIAGNOSTICS) { return "READING / RESULT"; }
         return o.session.exerciseNames[o.exercise];
     }
 
@@ -418,15 +418,15 @@ class Navigator {
         if (o.level == SESSIONS) {
             var entry = _sessionList[i];
             if (entry >= 0) { return sessionRow(entry); }
-            return new Row((["+ Nowa sesja", "Zakończ trening", "Diagnostyka", "Wyjdź"] as Array<String>)[-1 - entry], "", false);
+            return new Row((["+ New session", "Finish workout", "Diagnostics", "Exit"] as Array<String>)[-1 - entry], "", false);
         }
         if (o.level == CONFIRM_NEW) {
-            return new Row(i == workout.plans.size() ? "Wróć" : workout.plans[i]["name"] as String, "", false);
+            return new Row(i == workout.plans.size() ? "Back" : workout.plans[i]["name"] as String, "", false);
         }
         var s = o.session;
         if (o.level == DIAGNOSTICS) { return diagnosticsRow(s, i); }
         var isActive = s.id == workout.active.id;
-        if (o.level == CONFIRM_DELETE) { return new Row(i == 0 ? "Wróć" : "Usuń", "", false); }
+        if (o.level == CONFIRM_DELETE) { return new Row(i == 0 ? "Back" : "Delete", "", false); }
         if (o.level == EXERCISES || o.level == NEXT || o.level == DONE) {
             var listed = exercisesOn(o);
             if (i < listed.size()) {
@@ -434,17 +434,17 @@ class Navigator {
                 var detail = o.level != NEXT ? s.ordersFor(exercise).size().toString() : (exercise < s.extraFrom ? "" : "+");
                 return new Row(s.exerciseNames[exercise], detail, isActive && exercise == s.current);
             }
-            if (o.level == EXERCISES) { return new Row(i == listed.size() ? "Podsumowanie" : "Usuń sesję", "", false); }
-            return new Row(i == rowCount(o) - 1 ? "Zakończ trening" : "Zrobione", "", false);
+            if (o.level == EXERCISES) { return new Row(i == listed.size() ? "Summary" : "Delete session", "", false); }
+            return new Row(i == rowCount(o) - 1 ? "Finish workout" : "Done", "", false);
         }
         if (isActive && i == 0) {
             var isCurrent = o.exercise == s.current;
-            var text = !isCurrent ? "Przejdź tutaj" : (workout.mode() == LIVE ? "Wróć do serii" : "Kontynuuj");
+            var text = !isCurrent ? "Go here" : (workout.mode() == LIVE ? "Back to set" : "Continue");
             return new Row(text, "", isCurrent);
         }
-        if (isActive && i == rowCount(o) - 1) { return new Row("Jednorącz", s.oneHanded[o.exercise] ? "TAK" : "NIE", false); }
+        if (isActive && i == rowCount(o) - 1) { return new Row("One-handed", s.oneHanded[o.exercise] ? "YES" : "NO", false); }
         var orders = s.ordersFor(o.exercise);
-        if (orders.size() == 0) { return new Row("Brak serii", "", false); }
+        if (orders.size() == 0) { return new Row("No sets", "", false); }
         var n = isActive ? i - 1 : i;
         var item = s.sets[orders[n] - 1];
         return new Row(Format.kg(item.steps) + " kg × " + Format.reps(item), "S" + (n + 1), false);
@@ -452,14 +452,14 @@ class Navigator {
 
     //! Compares the reading with the corrected result, newest set first.
     private function diagnosticsRow(s as Session, i as Number) as Row {
-        if (i == 0) { return new Row("Zapis ruchu", motion.diagnostics ? "WŁ." : "WYŁ.", false); }
+        if (i == 0) { return new Row("Motion log", motion.diagnostics ? "ON" : "OFF", false); }
         if (i == 1) {
             var exact = 0;
             for (var n = 0; n < s.sets.size(); n++) {
                 var pair = s.sets[n].reading();
                 if (pair[0] == pair[1]) { exact++; }
             }
-            return new Row("Trafione", exact + " z " + s.sets.size(), false);
+            return new Row("Exact", exact + " of " + s.sets.size(), false);
         }
         var item = s.sets[s.sets.size() + 1 - i];
         var pair = item.reading();
@@ -487,8 +487,8 @@ class Navigator {
         var cached = _sessionRows[_ids[i]];
         if (cached != null) { return cached; }
         var s = workout.session(_ids[i]);
-        var result = new Row("Błąd odczytu", "", false);
-        if (s != null && i == 0) { result = new Row(s.name, "Teraz", false); }
+        var result = new Row("Read error", "", false);
+        if (s != null && i == 0) { result = new Row(s.name, "Now", false); }
         else if (s != null) { result = new Row(s.name, Format.day(s.sets[0].startedAt) + " · " + s.sets.size(), false); }
         _sessionRows.put(_ids[i], result);
         return result;
@@ -496,24 +496,26 @@ class Navigator {
 }
 
 module Format {
-    //! Quarters of a kilogram to text without rounding: 325 gives "81,25".
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as Array<String>;
+
+    //! Quarters of a kilogram to text without rounding: 325 gives "81.25".
     function kg(quarters as Number) as String {
-        return (quarters / 4).toString() + (["", ",25", ",5", ",75"] as Array<String>)[quarters % 4];
+        return (quarters / 4).toString() + (["", ".25", ".5", ".75"] as Array<String>)[quarters % 4];
     }
 
     function result(s as WorkSet) as String {
         return kg(s.steps) + " × " + reps(s);
     }
 
-    //! "8" for a normal set, "P5 L6" for a one-handed one.
+    //! "8" for a normal set, "R5 L6" for a one-handed one.
     function reps(s as WorkSet) as String {
         var l = s.left;
-        return s.hand == BOTH ? s.reps.toString() : "P" + s.reps + " L" + (l == null ? 0 : l);
+        return s.hand == BOTH ? s.reps.toString() : "R" + s.reps + " L" + (l == null ? 0 : l);
     }
 
-    //! Whole kilograms with a space between thousands.
+    //! Whole kilograms with a comma between thousands.
     function thousands(value as Number) as String {
-        return value < 1000 ? value.toString() : (value / 1000) + " " + (value % 1000).format("%03d");
+        return value < 1000 ? value.toString() : (value / 1000) + "," + (value % 1000).format("%03d");
     }
 
     function clock(seconds as Number) as String {
@@ -525,6 +527,7 @@ module Format {
 
     function day(epoch as Number) as String {
         var info = Time.Gregorian.info(new Time.Moment(epoch), Time.FORMAT_SHORT);
-        return (info.day as Number).format("%02d") + "." + (info.month as Number).format("%02d");
+        // Own names: the Gregorian ones follow the watch language.
+        return info.day + " " + MONTHS[(info.month as Number) - 1];
     }
 }

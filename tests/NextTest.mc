@@ -6,7 +6,7 @@ import Toybox.Test;
 module WithExtras {
     function plan() as Dictionary {
         var plan = Fixture.plan();
-        plan.put("extra", [{ "id" => "dips", "name" => "Dipy" }, { "id" => "fly", "name" => "Rozpiętki", "startKg" => 12, "oneHanded" => true }]);
+        plan.put("extra", [{ "id" => "dips", "name" => "Dips" }, { "id" => "fly", "name" => "Fly", "startKg" => 12, "oneHanded" => true }]);
         return plan;
     }
 
@@ -33,17 +33,17 @@ function nextListLeavesOutDoneExercises(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var nav = WithExtras.clean();
     Buttons.press(nav, "GG++B", t);
-    Test.assertEqual(WithExtras.titles(nav), ">Hantle skos,OHP,Dipy+,Rozpiętki+,Zrobione,Zakończ trening");
+    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Dips+,Fly+,Done,Finish workout");
     Buttons.press(nav, "--G", t + 10);             // an extra exercise
     Test.assertEqual(nav.workout.active.current, 3);
     Buttons.press(nav, "GG+B", t + 20);            // after an extra: the first one left in the plan
-    Test.assertEqual(WithExtras.titles(nav), ">Hantle skos,OHP,Rozpiętki+,Zrobione,Zakończ trening");
+    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Fly+,Done,Finish workout");
     Buttons.press(nav, "GGG+B", t + 30);
-    Test.assertEqual(WithExtras.titles(nav), ">OHP,Rozpiętki+,Zrobione,Zakończ trening");
+    Test.assertEqual(WithExtras.titles(nav), ">OHP,Fly+,Done,Finish workout");
     Buttons.press(nav, "GGG+B", t + 40);           // the plan is done, extras stay available
-    Test.assertEqual(WithExtras.titles(nav), "Rozpiętki+,Zrobione,>Zakończ trening");
+    Test.assertEqual(WithExtras.titles(nav), "Fly+,Done,>Finish workout");
     Buttons.press(nav, "+G", t + 50);
-    Test.assertEqual(WithExtras.titles(nav), ">Ławka płaska1,Hantle skos1,OHP1,Dipy1");
+    Test.assertEqual(WithExtras.titles(nav), ">Bench press1,Incline dumbbells1,OHP1,Dips1");
     Buttons.press(nav, "G", t + 55);               // one more bench set
     Test.assertEqual(nav.workout.active.current, 0);
     Buttons.press(nav, "GG+BG", t + 60);
@@ -80,7 +80,7 @@ function startWeightComesFromLastTime(logger as Logger) as Boolean {
     TwoPlans.finish(nav, t + 500);
     Test.assertEqual(nav.workout.active.weights.toString(), [320, 130, 0, 0, 56].toString());
 
-    TwoPlans.pick(nav, "+ Nowa sesja", t + 505);
+    TwoPlans.pick(nav, "+ New session", t + 505);
     Buttons.press(nav, "G+", t + 510);             // the user's own change survives a restart
     nav.workout.save(t + 511);
     nav = new Navigator(new Workout(WithExtras.plan(), t + 520));
@@ -110,9 +110,9 @@ function oldSessionCanBeDeleted(logger as Logger) as Boolean {
     TwoPlans.finish(nav, t + 350);
     TwoPlans.openOld(nav, 1, t + 400);             // the oldest session
     Buttons.press(nav, "--G", t + 400);
-    Test.assertEqual(Buttons.selected(nav), "USUNĄĆ " + Format.day(t) + "?|Wróć|");
+    Test.assertEqual(Buttons.selected(nav), "DELETE " + Format.day(t).toUpper() + "?|Back|");
     Buttons.press(nav, "G", t + 410);
-    Test.assertEqual(Buttons.selected(nav), "ĆWICZENIA|Podsumowanie|");
+    Test.assertEqual(Buttons.selected(nav), "EXERCISES|Summary|");
     Test.assertEqual(Store.ids().size(), 3);
     Buttons.press(nav, "-G-G", t + 420);
     Test.assertEqual((nav.overlay as Overlay).level, SESSIONS);
@@ -128,9 +128,9 @@ function oldSessionCanBeDeleted(logger as Logger) as Boolean {
 function extraExercisesAreValidated(logger as Logger) as Boolean {
     Test.assert(Plan.problem(WithExtras.plan()) == null);
     var plan = WithExtras.plan();
-    plan.put("extra", [{ "id" => "bench", "name" => "Ławka płaska" }]);
+    plan.put("extra", [{ "id" => "bench", "name" => "Bench press" }]);
     Test.assert(Plan.problem(plan) != null);       // already in the plan
-    plan.put("extra", "dipy");
+    plan.put("extra", "dips");
     Test.assert(Plan.problem(plan) != null);
     return true;
 }
@@ -139,21 +139,21 @@ function extraExercisesAreValidated(logger as Logger) as Boolean {
 function replacementCoversTheUsualExercise(logger as Logger) as Boolean {
     var t = Fixture.T0;
     var plan = Fixture.plan();
-    plan.put("extra", [{ "id" => "smith", "name" => "Smith", "insteadOf" => "incline" }, { "id" => "dips", "name" => "Dipy", "insteadOf" => "incline" }]);
+    plan.put("extra", [{ "id" => "smith", "name" => "Smith", "insteadOf" => "incline" }, { "id" => "dips", "name" => "Dips", "insteadOf" => "incline" }]);
     Test.assert(Plan.problem(plan) == null);
     Application.Storage.clearValues();
     var nav = new Navigator(new Workout(plan, t));
     Buttons.press(nav, "GG+B", t);
-    Test.assertEqual(WithExtras.titles(nav), ">Hantle skos,OHP,Smith+,Dipy+,Zrobione,Zakończ trening");
+    Test.assertEqual(WithExtras.titles(nav), ">Incline dumbbells,OHP,Smith+,Dips+,Done,Finish workout");
     Buttons.press(nav, "--GGG+B", t + 10);         // Smith instead of dumbbells: continue after them
-    Test.assertEqual(WithExtras.titles(nav), ">OHP,Zrobione,Zakończ trening");
+    Test.assertEqual(WithExtras.titles(nav), ">OHP,Done,Finish workout");
     Buttons.press(nav, "BB", t + 20);              // the full list still has everything
-    Test.assertEqual(WithExtras.titles(nav), "Ławka płaska1,Hantle skos0,OHP0,>Smith1,Dipy0");
+    Test.assertEqual(WithExtras.titles(nav), "Bench press1,Incline dumbbells0,OHP0,>Smith1,Dips0");
     nav = new Navigator(new Workout(plan, t + 40));
     Test.assert(nav.workout.active.isCovered(1));
     Test.assert(!nav.workout.active.isCovered(2));
 
-    plan.put("extra", [{ "id" => "smith", "name" => "Smith", "insteadOf" => "brak" }]);
+    plan.put("extra", [{ "id" => "smith", "name" => "Smith", "insteadOf" => "none" }]);
     Test.assert(Plan.problem(plan) != null);
     plan = Fixture.plan();
     (plan["exercises"] as Array<Dictionary>)[0].put("insteadOf", "incline"); // only extras can replace
