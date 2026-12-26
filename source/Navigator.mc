@@ -71,6 +71,7 @@ class Navigator {
     private const FINISH_ROW = "Finish workout";
     private const DONE_ROW = "Done";
     private const SUMMARY_ROW = "Summary";
+    private const COMPARE_ROW = "Compare";
 
     var workout as Workout;
     var motion as Motion;
@@ -342,6 +343,13 @@ class Navigator {
             if (o.level != EXERCISES) { train(exercise, now); }
             else if (isActive && exercise != o.session.current && o.session.ordersFor(exercise).size() == 0) { train(exercise, now); }
             else { overlay = new Overlay(SETS, o.session, exercise, 0); }
+        } else if (action.equals(COMPARE_ROW)) {
+            if (workout.toggleSkipped(o.session.id, now)) {
+                o.session = workout.session(o.session.id) as Session;
+                history.reset();
+                history.refreshWeights();
+                feedback = ACTION;
+            } else { message = NO_SPACE; }
         } else if (o.level == EXERCISES) {
             overlay = new Overlay(action.equals(SUMMARY_ROW) ? SUMMARY : CONFIRM_DELETE, o.session, 0, 0);
         } else if (action.equals(PHONE_ROW)) {
@@ -449,7 +457,7 @@ class Navigator {
         var s = o.session;
         var isActive = s.id == workout.active.id;
         if (o.level == CONFIRM_NEW) { return ["Back"] as Array<String>; }
-        if (o.level == EXERCISES && !isActive) { return [SUMMARY_ROW, "Delete session"] as Array<String>; }
+        if (o.level == EXERCISES && !isActive) { return [SUMMARY_ROW, COMPARE_ROW, "Delete session"] as Array<String>; }
         if (o.level == NEXT) {
             return (s.trained().size() > 0 ? [PHONE_ROW, DONE_ROW, FINISH_ROW] : [PHONE_ROW, FINISH_ROW]) as Array<String>;
         }
@@ -527,7 +535,7 @@ class Navigator {
         if (o.level == CONFIRM_DELETE) { return new Row(i == 0 ? "Back" : "Delete", "", false); }
         var actions = actionsOn(o);
         if (i < actions.size()) {
-            if (o.level != SETS) { return new Row(actions[i], "", false); }
+            if (o.level != SETS) { return new Row(actions[i], !actions[i].equals(COMPARE_ROW) ? "" : (s.isSkipped ? "NO" : "YES"), false); }
             return i == 0 ? new Row(actions[i], "", o.exercise == s.current) : new Row(actions[i], s.oneHanded[o.exercise] ? "YES" : "NO", false);
         }
         var n = i - actions.size();
@@ -581,7 +589,10 @@ class Navigator {
         var s = workout.session(_ids[i]);
         var result = new Row("Read error", "", false);
         if (s != null && i == 0) { result = new Row(s.name, "Now", false); }
-        else if (s != null) { result = new Row(s.name, Format.day(s.sets[0].startedAt) + " · " + s.sets.size(), false); }
+        else if (s != null) {
+            var detail = Format.day(s.sets[0].startedAt) + " · " + s.sets.size();
+            result = new Row(s.name, s.isSkipped ? "(" + detail + ")" : detail, false);
+        }
         _sessionRows.put(_ids[i], result);
         return result;
     }
@@ -597,12 +608,6 @@ module Format {
 
     function result(s as WorkSet) as String {
         return kg(s.steps) + " × " + reps(s);
-    }
-
-    //! Cuts text to a number of bytes, with one left for the end mark. Letters like "ł" take two.
-    function fitText(text as String, bytes as Number) as String {
-        while (text.toUtf8Array().size() >= bytes) { text = text.substring(0, text.length() - 1) as String; }
-        return text;
     }
 
     //! "8" for a normal set, "R5 L6" for a one-handed one.

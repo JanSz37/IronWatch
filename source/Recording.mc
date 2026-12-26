@@ -6,13 +6,13 @@ import Toybox.Sensor;
 import Toybox.SensorLogging;
 
 //! Records the workout as a Garmin strength activity. The watch measures heart rate and calories itself.
-//! An app cannot write Garmin's own sets, so every set is a lap, from its start to the next one.
-//! tools/garmin.py turns these laps into real sets on the computer.
+//! An app cannot write Garmin's own sets, so the last saved set is repeated in every record, once a second,
+//! and in the totals, in case the last one had no record. tools/garmin.py turns them into real sets.
+//! Not laps: the phone reads every lap aloud.
 class Recording {
     //! The user decides about shorter recordings, so trying the app leaves no activities behind.
     const MIN_SECONDS = 120;
-    private const EXERCISE_BYTES = 40;
-    private const RESULT_BYTES = 24;
+    private const NO_LEFT = 0xFFFF;
     //! Adds raw wrist movement to the activity file, for tuning the rep detector.
     var withMotion as Boolean = false;
 
@@ -23,8 +23,8 @@ class Recording {
     private var _log as String = "";
     private var _firstSet as Number = 0;       // sets saved before this recording started
     private var _savedSets as Number = 0;
-    private var _lapSet as WorkSet? = null;
-    private var _fields as Array<FitContributor.Field> = [] as Array<FitContributor.Field>;
+    private var _totals as Array<FitContributor.Field> = [] as Array<FitContributor.Field>;
+    private var _setFields as Array<FitContributor.Field> = [] as Array<FitContributor.Field>;
     private var _startedAt as Number = 0;
     private var _failedId as Number? = null;
 
@@ -41,46 +41,58 @@ class Recording {
     function sync(now as Number) as Void {
         if (_session != null && (!_workout.isOpen || _workout.active.id != _recorded.id)) { finish(now); }
         if (_session == null && _workout.mode() == LIVE) { start(now); }
-        if (_session != null) { updateLaps(); }
+        if (_session != null) { updateSet(); }
     }
 
-    private function updateLaps() as Void {
+    private function updateSet() as Void {
         var saved = _recorded.sets.size();
-        if (saved > _savedSets) {
-            _savedSets = saved;
-            var last = _recorded.sets[saved - 1];
-            _fields[0].setData(Format.fitText(_recorded.exerciseNames[last.exercise], EXERCISE_BYTES));
-            _fields[5].setData(((last.endedAt as Number) - last.startedAt) & 0xFFFF);
-            _fields[1].setData(Format.fitText(Format.kg(last.steps) + " kg x " + Format.reps(last), RESULT_BYTES));
-            updateTotals();
-        }
-        var draft = _recorded.draft;
-        if (draft != null && draft != _lapSet) {
-            if (_lapSet != null) { (_session as ActivityRecording.Session).addLap(); }
-            _lapSet = draft;
-        }
+        if (saved <= _savedSets) { return; }
+        _savedSets = saved;
+        var last = _recorded.sets[saved - 1];
+        var left = last.left;
+        var values = [code(_recorded.exerciseIds[last.exercise]), last.steps, last.reps, last.hand == BOTH || left == null ? NO_LEFT : left,
+            ((last.endedAt as Number) - last.startedAt) & 0xFFFF, last.startedAt] as Array<Number>;
+        for (var i = 0; i < _setFields.size(); i++) { _setFields[i].setData(values[i % values.size()]); }
+        updateTotals();
     }
 
     private function updateTotals() as Void {
         var part = new Session(0);
         part.sets = _recorded.sets.slice(_firstSet, null);
-        _fields[2].setData(part.volume());
-        _fields[3].setData(part.sets.size());
-        _fields[4].setData(part.totalReps());
+        _totals[0].setData(part.volume());
+        _totals[1].setData(part.sets.size());
+        _totals[2].setData(part.totalReps());
     }
 
-    //! Ids and labels are in resources.xml.
+    //! Labels are in resources.xml. Ids 0, 1 and 5 were used by laps in older versions.
     private function addFields(session as ActivityRecording.Session) as Void {
-        var lap = FitContributor.MESG_TYPE_LAP;
         var total = FitContributor.MESG_TYPE_SESSION;
-        _fields = [
-            session.createField("exercise", 0, FitContributor.DATA_TYPE_STRING, { :mesgType => lap, :count => EXERCISE_BYTES }),
-            session.createField("result", 1, FitContributor.DATA_TYPE_STRING, { :mesgType => lap, :count => RESULT_BYTES }),
+        _totals = [
             session.createField("volume", 2, FitContributor.DATA_TYPE_UINT32, { :mesgType => total, :units => "kg" }),
             session.createField("sets", 3, FitContributor.DATA_TYPE_UINT16, { :mesgType => total }),
-            session.createField("reps", 4, FitContributor.DATA_TYPE_UINT16, { :mesgType => total }),
-            session.createField("work", 5, FitContributor.DATA_TYPE_UINT16, { :mesgType => lap, :units => "s" })
+            session.createField("reps", 4, FitContributor.DATA_TYPE_UINT16, { :mesgType => total })
         ] as Array<FitContributor.Field>;
+        _setFields = [] as Array<FitContributor.Field>;
+        addSetFields(session, FitContributor.MESG_TYPE_RECORD, 10);
+        addSetFields(session, total, 20);
+    }
+
+    //! Only numbers, because records cannot hold text.
+    private function addSetFields(session as ActivityRecording.Session, type as FitContributor.MessageType, id as Number) as Void {
+        var names = ["exercise", "quarters", "right", "left", "work", "start"] as Array<String>;
+        for (var i = 0; i < names.size(); i++) {
+            var isLong = i == 0 || i == 5;
+            _setFields.add(session.createField(names[i], id + i, isLong ? FitContributor.DATA_TYPE_UINT32 : FitContributor.DATA_TYPE_UINT16,
+                { :mesgType => type }));
+        }
+    }
+
+    //! A number that stands for an exercise id. tools/garmin.py counts the same for every id in plan.json.
+    static function code(id as String) as Number {
+        var bytes = id.toUtf8Array();
+        var result = 7;
+        for (var i = 0; i < bytes.size(); i++) { result = (result * 31 + bytes[i]) % 16777213; }
+        return result;
     }
 
     private function start(now as Number) as Void {
@@ -105,7 +117,6 @@ class Recording {
             _recorded = _workout.active;
             _firstSet = _recorded.sets.size();
             _savedSets = _firstSet;
-            _lapSet = null;
             _startedAt = now;
         } catch (e) {
             fail();
@@ -123,7 +134,7 @@ class Recording {
     function finish(now as Number) as Void {
         var session = _session;
         if (session == null) { return; }
-        updateLaps(); // the last set, when it was saved by the same button press
+        updateSet(); // the last set, when it was saved by the same button press
         updateTotals(); // corrections made after a set count too
         _session = null;
         var info = Activity.getActivityInfo();

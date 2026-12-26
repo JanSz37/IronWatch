@@ -108,7 +108,7 @@ function card(text, date) {
   if (!now.length) throw new Error('No sets');
   const section = document.createElement('section'), table = document.createElement('table');
   const name = decode(parts[0]), lastDate = last.length ? day(number(parts[2])) : '';
-  const [result, isBetter] = last.length ? verdict(now, last) : ['First time', false];
+  const [result, isBetter] = last.length ? verdict(now, last) : [input.has('n') ? 'Not compared' : 'First time', false];
   section.append(make('h2', name), make('p', result, isBetter ? 'better' : ''), table);
   table.append(tr('th', ['Set', date, lastDate]));
   for (let i = 0; i < Math.max(now.length, last.length); i++) table.append(tr('td', [i + 1, show(now[i]), show(last[i])]));

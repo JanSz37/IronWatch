@@ -91,10 +91,9 @@ function activityIsSavedOrDropped(logger as Logger) as Boolean {
 }
 
 (:test)
-function longNamesFitTheActivityField(logger as Logger) as Boolean {
-    Test.assertEqual(Format.fitText("Bench press", 40), "Bench press");
-    Test.assertEqual(Format.fitText("Bench press", 6), "Bench");
-    Test.assertEqual(Format.fitText("Ławka", 5), "Ław"); // four bytes and the end mark
+function exerciseCodesMatchTheScript(logger as Logger) as Boolean {
+    Test.assertEqual(Recording.code("incline-smith"), 14167060); // from code() in tools/garmin.py
+    Test.assertEqual(Recording.code("łydki"), 14077608);
     return true;
 }
 
@@ -104,7 +103,9 @@ function shortActivityIsAskedAbout(logger as Logger) as Boolean {
     var nav = Recorded.clean();
     var spy = new AnswerSpy(nav.workout);
     nav.recording = spy;
-    Buttons.press(nav, "GG+++++G", t);             // one quick set
+    Buttons.press(nav, "G", t);
+    Recorded.start(spy, t);
+    Buttons.press(nav, "G+++++G", t + 1);          // one quick set
     TwoPlans.pick(nav, "Finish workout", t + 20);
     Buttons.press(nav, "G", t + 40);
     Test.assertEqual(Buttons.selected(nav), "SHORT ACTIVITY|Save to Garmin|");
@@ -126,7 +127,9 @@ function shortActivityIsAskedAboutBeforeExit(logger as Logger) as Boolean {
     var nav = Recorded.clean();
     var spy = new AnswerSpy(nav.workout);
     nav.recording = spy;
-    Buttons.press(nav, "GG+++++G", t);
+    Buttons.press(nav, "G", t);
+    Recorded.start(spy, t);
+    Buttons.press(nav, "G+++++G", t + 1);
     TwoPlans.pick(nav, "Exit", t + 20);
     Test.assertEqual(Buttons.selected(nav), "SHORT ACTIVITY|Save to Garmin|");
     Test.assert(!nav.exitRequested);

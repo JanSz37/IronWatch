@@ -109,12 +109,12 @@ function oldSessionCanBeDeleted(logger as Logger) as Boolean {
     TwoPlans.add(nav, 320, 8, t + 270);
     TwoPlans.finish(nav, t + 350);
     TwoPlans.openOld(nav, 1, t + 400);             // the oldest session
-    Buttons.press(nav, "-G", t + 400);
+    Buttons.press(nav, "--G", t + 400);
     Test.assertEqual(Buttons.selected(nav), "DELETE " + Format.day(t).toUpper() + "?|Back|");
     Buttons.press(nav, "G", t + 410);
     Test.assertEqual(Buttons.selected(nav), "EXERCISES|Summary|");
     Test.assertEqual(Store.ids().size(), 3);
-    Buttons.press(nav, "-G-G", t + 420);
+    Buttons.press(nav, "--G-G", t + 420);
     Test.assertEqual((nav.overlay as Overlay).level, SESSIONS);
     Test.assertEqual(Store.ids().size(), 2);
     Test.assert(Store.load(first) == null);

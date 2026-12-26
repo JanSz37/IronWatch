@@ -62,7 +62,7 @@ function buttonsOnlyAcceptance(logger as Logger) as Boolean {
     var o = nav.overlay as Overlay;
     Test.assertEqual(nav.row(o, 6).title, "Push A");
     Test.assertEqual(nav.row(o, 6).detail, Format.day(t) + " · 3");
-    Buttons.press(nav, "G--G", t + 330);
+    Buttons.press(nav, "G---G", t + 330);
     Test.assertEqual(Buttons.selected(nav), "Bench press|81.25 kg × 8|S1");
     return true;
 }
@@ -123,10 +123,10 @@ function historyEditByButtons(logger as Logger) as Boolean {
     var nav = new Navigator(Fixture.clean());
     Buttons.press(nav, "GG+++++G", t);
     Buttons.press(nav, "BB--GG", t + 20);          // new session
-    Buttons.press(nav, "BB------G--GG-GG", t + 30); // old session, bench, set 1, 4 reps
+    Buttons.press(nav, "BB------G---GG-GG", t + 30); // old session, bench, set 1, 4 reps
     Test.assertEqual(Buttons.selected(nav), "Bench press|80 kg × 4|S1");
     Test.assertEqual(nav.rowCount(nav.overlay as Overlay), 1);
-    Buttons.press(nav, "B++", t + 50);             // only trained exercises are listed
+    Buttons.press(nav, "B+++", t + 50);             // only trained exercises are listed
     Test.assertEqual(Buttons.selected(nav), "EXERCISES|Summary|");
     Buttons.press(nav, "BB", t + 55);
     Test.assert(nav.overlay == null);

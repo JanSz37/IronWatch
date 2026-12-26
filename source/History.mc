@@ -1,6 +1,7 @@
 import Toybox.Lang;
 
 //! Finds earlier results of an exercise. Exercises are matched by id, also across plans.
+//! Skipped sessions are never found, and they are not compared with anything themselves.
 class History {
     private const MAX_LOADED = 30;   // sessions read from storage at most, protects memory
 
@@ -28,7 +29,7 @@ class History {
         var older = olderThan(session);
         for (var i = 0; i < older.size() && result.size() < 2; i++) {
             var s = load(older[i]);
-            if (s != null && s.setsOf(exerciseId, isOneHanded).size() > 0) { result.add(s); }
+            if (s != null && !s.isSkipped && s.setsOf(exerciseId, isOneHanded).size() > 0) { result.add(s); }
         }
         _found.put(key, result);
         return result;
@@ -39,11 +40,26 @@ class History {
         var s = _workout.active;
         if (s.hinted || !s.isEmpty()) { return; }
         s.hinted = true;
+        suggest(s, {} as Dictionary<String, Boolean>);
+    }
+
+    //! The same again after older sessions changed, for exercises not started yet.
+    function refreshWeights() as Void {
+        var s = _workout.active;
+        var started = {} as Dictionary<String, Boolean>;
+        for (var i = 0; i < s.exerciseIds.size(); i++) {
+            if (s.ordersFor(i).size() > 0 || (s.draft != null && i == s.current)) { started.put(s.exerciseIds[i], true); }
+            else { s.weights[i] = s.startSteps[i]; }
+        }
+        suggest(s, started);
+    }
+
+    //! Leaves the known exercises alone.
+    private function suggest(s as Session, known as Dictionary<String, Boolean>) as Void {
         var older = olderThan(s);
-        var known = {} as Dictionary<String, Boolean>;
         for (var i = 0; i < older.size() && known.size() < s.exerciseIds.size(); i++) {
             var past = load(older[i]);
-            if (past == null) { continue; }
+            if (past == null || past.isSkipped) { continue; }
             for (var k = 0; k < past.sets.size(); k++) {
                 var id = past.exerciseIds[past.sets[k].exercise];
                 var exercise = known.hasKey(id) ? -1 : s.exerciseIds.indexOf(id);
@@ -71,12 +87,13 @@ class History {
         var older = olderThan(session);
         for (var i = 0; i < older.size(); i++) {
             var s = load(older[i]);
-            if (s != null && s.name.equals(session.name)) { return s; }
+            if (s != null && !s.isSkipped && s.name.equals(session.name)) { return s; }
         }
         return null;
     }
 
     private function olderThan(session as Session) as Array<Number> {
+        if (session.isSkipped) { return [] as Array<Number>; }
         var ids = Store.ids();
         var from = ids.indexOf(session.id) + 1;
         return ids.slice(from, from + MAX_LOADED);

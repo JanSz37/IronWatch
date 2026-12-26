@@ -185,6 +185,16 @@ class Workout {
         return true;
     }
 
+    //! Leaves an old session out of comparisons, or takes it back.
+    function toggleSkipped(sessionId as Number, now as Number) as Boolean {
+        var s = session(sessionId);
+        if (s == null || s.id == active.id) { return false; }
+        s.isSkipped = !s.isSkipped;
+        if (!Store.save(s, now)) { return false; }
+        journal.add("SKIP;" + s.id + ";" + (s.isSkipped ? 1 : 0));
+        return true;
+    }
+
     //! Seconds since the last effort ended, also during review. Null before the first set.
     function restSeconds(now as Number) as Number? {
         var d = active.draft;

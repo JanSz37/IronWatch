@@ -149,6 +149,8 @@ class MainView extends WatchUi.View {
             var change = s.volume() - last.volume();
             text(dc, 163, (change < 0 ? "-" : "+") + Format.thousands(change < 0 ? -change : change) + " kg since "
                 + Format.day(last.sets[0].startedAt), 18, change > 0 ? MINT : GREY, 200);
+        } else if (s.isSkipped) {
+            text(dc, 163, "Not compared", 18, GREY, 200);
         }
         if (s.id == _nav.workout.active.id) {
             pill(dc, 197, "START: finish", ORANGE, BLACK, 150);

@@ -181,6 +181,16 @@ To keep it:
 
 The report is not part of Garmin Connect and the page does not store it: open it from the watch whenever you need it. The address, with the workout in it, stays in your browser history. Plan and exercise names, sets, and times are part of the page address, so the server of the page, GitHub, can see them. Heart rate and calories are not sent.
 
+## Leaving a session out of comparisons
+
+Did you train on other machines, so the weights do not compare? Select the session on `SESSIONS`, then `Compare`, so that it shows `NO`. The app then ignores it:
+
+- when it suggests weights, also for exercises you have not started in the open session
+- in the earlier results on the training screen
+- in `Last time`, in the change in volume, and in the [report](#report-on-the-phone)
+
+The session keeps its sets and stays on the list, with its date in brackets: `(26 Dec · 18)`. Its own summary says `Not compared`. Select `Compare` again to take it back. You can do this only after you finish the workout.
+
 ## Deleting a session
 
 1. On `SESSIONS`, select an older session.

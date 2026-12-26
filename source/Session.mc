@@ -102,6 +102,8 @@ class Session {
     var sets as Array<WorkSet> = [] as Array<WorkSet>;
     var draft as WorkSet? = null;
     var savedAt as Number = 0;
+    //! Left out of every comparison, for example after a workout on other machines.
+    var isSkipped as Boolean = false;
 
     function initialize(id_ as Number) {
         id = id_;
@@ -213,7 +215,7 @@ class Session {
             "ids" => exerciseIds, "names" => exerciseNames, "start" => startSteps,
             "weights" => weights, "oneHanded" => oneHanded,
             "extraFrom" => extraFrom, "slots" => slots, "hinted" => hinted, "current" => current, "sets" => packed,
-            "draft" => d == null ? null : d.pack(), "savedAt" => savedAt
+            "draft" => d == null ? null : d.pack(), "savedAt" => savedAt, "skipped" => isSkipped
         } as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>;
     }
 
@@ -244,6 +246,7 @@ class Session {
         var oneHanded = p["oneHanded"] as Array<Boolean>?;
         for (var i = 0; i < s.exerciseIds.size(); i++) { s.oneHanded.add(oneHanded != null && oneHanded[i]); }
         s.savedAt = p["savedAt"] as Number;
+        s.isSkipped = p["skipped"] as Boolean? == true;
         var packed = p["sets"] as Array<Array<Number?> >;
         for (var i = 0; i < packed.size(); i++) {
             s.sets.add(WorkSet.unpack(packed[i]));

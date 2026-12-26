@@ -4,8 +4,8 @@
   garmin.py convert activity.fit ... out_folder   write activity-sets.fit files for import on connect.garmin.com
   garmin.py search word ...                       find Garmin's name for an exercise, for "garmin" in plan.json
 
-An app on the watch cannot write Garmin's sets, so it stores them as laps with its own fields and this
-script translates them. Garmin's exercise list comes from its public FIT SDK and is kept in ~/.cache/ironwatch-fit.
+An app on the watch cannot write Garmin's sets, so it stores them in its own fields and this script
+translates them. Garmin's exercise list comes from its public FIT SDK and is kept in ~/.cache/ironwatch-fit.
 """
 import hashlib, io, json, os, re, struct, sys, urllib.request, zipfile
 
@@ -13,11 +13,12 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PROFILE = os.path.expanduser('~/.cache/ironwatch-fit/sdk.whl')
 PROFILE_URL = 'https://files.pythonhosted.org/packages/46/32/e2efd62fe29df476c69116f567cf4dba76f94348d3c09e7af5fd0ac5accc/garmin_fit_sdk-21.223.0-py3-none-any.whl'
 PROFILE_SHA256 = 'b954fe9fd535aeed13097e0a6e1a719caadd8d897fd4b175e4f84b45869f9c71'
-LAP, SET = 19, 225
+SESSION, LAP, RECORD, SET = 18, 19, 20, 225
+FIT_EPOCH = 631065600  # seconds from 1970 to the start of FIT time
 UNKNOWN = 0xFFFF
 SHIFT = 32  # seconds earlier than the original, which is then not taken for a duplicate; short timestamps need a multiple of 32
 # Fields that hold a time, besides 253 in every message.
-TIMES = {0: [4], 18: [2], LAP: [2], 34: [5]}
+TIMES = {0: [4], SESSION: [2], LAP: [2], 34: [5]}
 
 
 def garmin_exercises():
@@ -34,8 +35,16 @@ def garmin_exercises():
     return {category: (number, table(category + '_exercise_name')) for category, number in table('exercise_category').items()}
 
 
+def code(exercise):
+    """The number that stands for an exercise id in the activity file. The same as in source/Recording.mc."""
+    result = 7
+    for byte in exercise.encode():
+        result = (result * 31 + byte) % 16777213
+    return result
+
+
 def plan_exercises():
-    """{name on the watch: (category number, exercise number)} for exercises with "garmin" in plan.json."""
+    """{name or code on the watch: (category number, exercise number)} for exercises with "garmin" in plan.json."""
     known, result = garmin_exercises(), {}
     plan = json.load(open(os.path.join(ROOT, 'plan.json'), encoding='utf-8'))
     for part in plan.get('plans', [plan]):
@@ -45,7 +54,7 @@ def plan_exercises():
                 continue
             if category not in known or (exercise and exercise not in known[category][1]):
                 raise SystemExit(f'{e["name"]}: Garmin has no "{e["garmin"]}". Try: tools/garmin.py search {(exercise or category).replace("_", " ")}')
-            result[e['name']] = known[category][0], known[category][1][exercise] if exercise else UNKNOWN
+            result[e['name']] = result[code(e['id'])] = known[category][0], known[category][1][exercise] if exercise else UNKNOWN
     return result
 
 
@@ -102,22 +111,28 @@ def set_messages(local, sets):
 
 
 def recorded_sets(data):
-    """Laps written by the app: (start, end, kg, reps, exercise name). One-handed laps give two sets."""
+    """Sets written by the app: (start, end, kg, reps, exercise name or code). One-handed sets give two."""
+    found = {}  # by start, because the last saved set is repeated every second
     for _, _, number, order, places, custom in records(data):
-        if number != LAP or 0 not in custom or 1 not in custom:
-            continue
-        raw = lambda f: data[custom[f][0]:sum(custom[f])]
-        read = lambda f: raw(f).split(b'\0')[0].decode()
-        match = re.fullmatch(r'([\d.]+) kg x (?:(\d+)|R(\d+) L(\d+))', read(1))
-        if not match:
-            continue
-        begin, length = struct.unpack(order + 'I', data[places[2][0]:places[2][0] + 4])[0], struct.unpack(order + 'I', data[places[7][0]:places[7][0] + 4])[0] // 1000
-        work = struct.unpack(order + 'H', raw(5))[0] if 5 in custom else 30
-        work = max(1, min(work, length))
-        reps = [int(r) for r in match.groups()[1:] if r is not None]
+        def field(f, target=custom):
+            at, size = target[f]
+            return struct.unpack(order + {2: 'H', 4: 'I'}[size], data[at:at + size])[0]
+        if number == LAP and 0 in custom and 1 in custom:  # written by older versions of the app
+            text = lambda f: data[custom[f][0]:sum(custom[f])].split(b'\0')[0].decode()
+            match = re.fullmatch(r'([\d.]+) kg x (?:(\d+)|R(\d+) L(\d+))', text(1))
+            if match:
+                work = min(field(5) if 5 in custom else 30, field(7, places) // 1000)
+                found[field(2, places)] = max(1, work), float(match[1]), [int(r) for r in match.groups()[1:] if r is not None], text(0)
+        first = {RECORD: 10, SESSION: 20}.get(number)
+        if first in custom and first + 5 in custom:
+            exercise, quarters, right, left, work, start = (field(first + i) for i in range(6))
+            if start not in (0, 0xFFFFFFFF):  # no set was saved before this record
+                # The start is not among the times moved by convert().
+                found[start - FIT_EPOCH - SHIFT] = max(1, work), quarters / 4, [right] if left == 0xFFFF else [right, left], exercise
+    for begin, (work, kg, reps, name) in sorted(found.items()):
         for i, r in enumerate(reps):
             if r > 0:
-                yield begin + work * i // len(reps), begin + work * (i + 1) // len(reps), float(match[1]), r, read(0)
+                yield begin + work * i // len(reps), begin + work * (i + 1) // len(reps), kg, r, name
 
 
 def convert(source, exercises):
@@ -157,8 +172,9 @@ def main(arguments):
             continue
         open(os.path.join(arguments[-1], name + '-sets.fit'), 'wb').write(content)
         print(f'{name}-sets.fit: {len(sets)} sets')
-        for missing in sorted({s[4] for s in sets} - set(exercises)):
-            print(f'  {missing} has no "garmin" in plan.json, so Garmin Connect will ask for the exercise')
+        for missing in {s[4] for s in sets} - set(exercises):
+            first = next(s for s in sets if s[4] == missing)
+            print(f'  {missing if isinstance(missing, str) else f"The exercise with {first[2]:g} kg x {first[3]}"} has no "garmin" in plan.json, so Garmin Connect will ask for it')
 
 
 if __name__ == '__main__':

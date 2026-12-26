@@ -112,7 +112,7 @@ function editedHistoryIsShownAtOnce(logger as Logger) as Boolean {
     Buttons.press(nav, "+G", t + 210);
     Test.assertEqual(nav.previousResults()[0], Format.day(t) + "  75 × 9");
     TwoPlans.openOld(nav, 1, t + 300);
-    Buttons.press(nav, "--GG+GGMM", t + 300);      // bench, set 1, 10 reps
+    Buttons.press(nav, "---GG+GGMM", t + 300);      // bench, set 1, 10 reps
     Test.assertEqual(nav.previousResults()[0], Format.day(t) + "  75 × 10");
     return true;
 }
@@ -152,9 +152,9 @@ function finishingShowsSummaryFirst(logger as Logger) as Boolean {
     Test.assertEqual(Buttons.selected(nav), "SESSIONS|+ New session|");
     Test.assert(!nav.workout.isOpen);
     TwoPlans.openOld(nav, 2, t + 350);
-    Buttons.press(nav, "--G", t + 350);            // its only trained exercise, then the summary
+    Buttons.press(nav, "---G", t + 350);            // its only trained exercise, then the summary
     Test.assertEqual((nav.overlay as Overlay).level, SETS);
-    Buttons.press(nav, "B++G", t + 360);
+    Buttons.press(nav, "B+++G", t + 360);
     Test.assertEqual((nav.overlay as Overlay).level, SUMMARY);
     Buttons.press(nav, "G", t + 370);
     Test.assertEqual(Store.ids().size(), 2);
@@ -188,5 +188,50 @@ function planFileWithManyPlans(logger as Logger) as Boolean {
     var renamed = TwoPlans.plans();
     (renamed["plans"] as Array<Object>).add({ "name" => "X", "exercises" => [{ "id" => "bench", "name" => "Other" }] });
     Test.assert(Plan.problem(renamed) != null);
+    return true;
+}
+
+(:test)
+function skippedSessionIsNeverCompared(logger as Logger) as Boolean {
+    var t = Fixture.T0;
+    var nav = TwoPlans.clean();
+    TwoPlans.add(nav, 300, 9, t);                  // the usual gym, 75 kg
+    nav.workout.newSession(t + 1000, 0);
+    nav.history.reset();
+    TwoPlans.add(nav, 200, 9, t + 1000);           // another gym, 50 kg
+    TwoPlans.add(nav, 200, 9, t + 1100);
+    TwoPlans.finish(nav, t + 1200);
+    TwoPlans.pick(nav, "+ New session", t + 1300);
+    Buttons.press(nav, "+G", t + 1310);
+    Test.assertEqual(nav.workout.active.name, "Upper");
+    Test.assertEqual(nav.workout.active.weights[0], 200);
+    nav.workout.active.weights[1] = 999;
+
+    TwoPlans.openOld(nav, 2, t + 1400);
+    Test.assertEqual(WithExtras.titles(nav), ">Summary,CompareYES,Delete session,Bench2");
+    var other = (nav.overlay as Overlay).session;
+    Test.assert(nav.history.samePlan(other) != null);
+    Buttons.press(nav, "-G", t + 1410);
+    Test.assertEqual(Buttons.selected(nav), "EXERCISES|Compare|NO");
+    Test.assertEqual(nav.workout.active.weights[0], 300); // suggested from the usual gym again
+    Test.assertEqual(nav.workout.active.weights[1], 180);
+    Test.assertEqual(nav.previousResults().toString(), [Format.day(t) + "  75 × 9"].toString());
+    Test.assertEqual((nav.history.samePlan(nav.workout.active) as Session).volume(), 675);
+    other = (nav.overlay as Overlay).session;
+    Test.assert(nav.history.samePlan(other) == null); // it is not compared with others either
+    var report = Report.params(other, nav.history);
+    Test.assertEqual(report["x"] as String, "Bench~200x9,200x9~~");
+    Test.assertEqual(report["n"] as String, "1");
+
+    nav = new Navigator(new Workout(TwoPlans.plans(), t + 1500)); // stays after a restart
+    Test.assertEqual(nav.previousResults().size(), 1);
+    nav.workout.startSet(t + 1500);
+    TwoPlans.openOld(nav, 2, t + 1510);
+    Test.assert(nav.row(nav.overlay as Overlay, 1).detail.equals("NO"));
+    Buttons.press(nav, "-G", t + 1520);            // compared again, also during a set
+    Test.assertEqual(nav.previousResults().size(), 2);
+    Test.assertEqual(nav.workout.active.weights[0], 300); // the running exercise keeps its weight
+    Test.assertEqual(nav.workout.mode(), LIVE);
+    Test.assert(!nav.workout.toggleSkipped(nav.workout.active.id, t));
     return true;
 }
